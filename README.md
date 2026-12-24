@@ -38,7 +38,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 ### Extra mile
 | Feature | Why it matters |
 |---|---|
-| **Login with two roles: Admin panel and Employee panel** | Admins manage everything; employees see only their own tasks and can only change status |
+| **Two fully separate panels with JWT login** | Admin panel at `/admin/...` and Employee panel at `/employee/...`, each with its own menu and colour. An employee who opens an admin URL gets an "Access denied" page, and the API refuses them with 403 even with a valid token |
 | **Employee management** | Admins add people, edit them, and deactivate them (history is kept, login is blocked) |
 | **Task history (audit trail)** | Every create, assignment and status change is recorded: who, what, when |
 | **Overdue tracking** | Due dates, an overdue flag, an overdue filter and an overdue count on the dashboard |
@@ -48,7 +48,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | **Docker** | One command starts database, API and web app |
 | **GitHub Actions CI** | Tests run on SQLite, PostgreSQL and MySQL, plus frontend and Docker builds, on every push |
 | **Auto-deploy to a VM from Git** | Optional `git push` → VM rebuilds and restarts the app ([guide](docs/DEPLOYMENT.md)) |
-| **56 automated tests** | Main flows, edge cases and permission rules |
+| **71 automated tests** | Main flows, edge cases and permission rules |
 
 ---
 
@@ -139,11 +139,11 @@ To run the same tests against PostgreSQL or MySQL:
 TEST_DATABASE_URL=postgresql+psycopg2://user:pass@localhost:5432/taskflow_test pytest
 ```
 
-**What is covered (56 tests):**
+**What is covered (71 tests):**
 - **Auth:** login, wrong password, unknown email (same error), deactivated user, missing or bad token
 - **Projects:** CRUD, duplicate names, **a project with no tasks**, progress maths, delete cascades to tasks, employee visibility
 - **Tasks:** create and assign, invalid input (empty title, bad status/priority, past due date, bad date format), assigning to unknown, inactive or admin users, filters, search, sorting (priority in real order, not alphabetical), pagination, overdue logic
-- **Permissions:** employees can't create, edit fields other than status, or see other people's tasks
+- **Permissions:** every admin endpoint returns 403 for employees; forged, expired and role-tampered JWTs are refused; deactivated users' tokens stop working at once; employees can't edit fields other than status or see other people's tasks
 - **Dashboard:** empty database (no division by zero), counts, per-employee workload, employee-only view
 - **History:** activity log records each change in order
 
@@ -287,7 +287,7 @@ Full reference with examples: [docs/API.md](docs/API.md).
 |---|---|
 | ![Projects](docs/screenshots/03-projects.png) | ![Employee dashboard](docs/screenshots/09-employee-dashboard.png) |
 | ![Project detail](docs/screenshots/04-project-detail.png) | ![My tasks](docs/screenshots/10-employee-my-tasks.png) |
-| ![Assign task](docs/screenshots/05-assign-task.png) | ![Task history](docs/screenshots/07-task-history.png) |
+| ![Assign task](docs/screenshots/05-assign-task.png) | ![Access denied](docs/screenshots/11-employee-access-denied.png) |
 
 More in [docs/screenshots](docs/screenshots).
 
@@ -310,6 +310,9 @@ More in [docs/screenshots](docs/screenshots).
   turned into HTTP responses in one place.
 - **OOP where it helps:** one service class per area sharing a `BaseService`, a `TimestampMixin` for
   `created_at`/`updated_at`, and a small exception hierarchy. No extra layers beyond that.
+- **Role checked from the database on every request:** the JWT only identifies the user; their role is
+  read from the database each time, so a tampered token can't grant admin rights and a demotion or
+  deactivation takes effect immediately.
 - **Permissions in the service layer, not the UI:** hiding a button isn't security. The API itself
   refuses employees editing anything but status, and returns 404 (not 403) for other people's tasks so
   it doesn't reveal they exist.

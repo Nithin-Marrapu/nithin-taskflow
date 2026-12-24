@@ -4,6 +4,7 @@
  * Any component can call `useAuth()` to get:
  *   user     → the logged-in user (or null)
  *   isAdmin  → true for admins, used to show the admin panel
+ *   panelPath → "/admin" or "/employee": the start of every URL in the user's own panel
  *   login()  → log in with email + password
  *   logout() → forget the token and go back to the login page
  */
@@ -52,7 +53,11 @@ export function AuthProvider({ children }) {
     return result.user;
   };
 
-  const value = { user, isAdmin: user?.role === "admin", checking, login, logout };
+  // Each role has its own panel with its own URL prefix: /admin/... or /employee/...
+  const isAdmin = user?.role === "admin";
+  const panelPath = isAdmin ? "/admin" : "/employee";
+
+  const value = { user, isAdmin, panelPath, checking, login, logout };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

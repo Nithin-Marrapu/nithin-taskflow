@@ -85,6 +85,17 @@ Rules are enforced in the services. The frontend hides buttons for convenience o
 
 ## Frontend
 
+Two separate panels, each under its own URL prefix:
+
+| Panel | URLs | Pages |
+|---|---|---|
+| Admin (indigo) | `/admin/dashboard`, `/admin/projects`, `/admin/projects/:id`, `/admin/tasks`, `/admin/employees` | Everything |
+| Employee (teal) | `/employee/dashboard`, `/employee/projects`, `/employee/projects/:id`, `/employee/tasks` | Own work only |
+
+`RequireRole` in `App.jsx` shows an "Access denied" page if the logged-in role doesn't match the panel.
+After login each user is sent to their own panel. This is the visible layer only; the API enforces the same rules.
+
+
 | Folder | Contents |
 |---|---|
 | `src/api/` | `client.js` (fetch wrapper: token, JSON, readable errors) and one function per endpoint |

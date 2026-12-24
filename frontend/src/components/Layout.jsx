@@ -1,26 +1,36 @@
 /**
  * The frame around every page: sidebar navigation + top bar.
- * The sidebar links change with the role: admins get "Employees", and
- * employees see "My Tasks" instead of "All Tasks".
+ *
+ * Each panel has its own links and its own colour, so it's always obvious
+ * which panel you're in:
+ *   Admin panel    (indigo)  → Dashboard, Projects, All Tasks, Employees
+ *   Employee panel (teal)    → Dashboard, My Projects, My Tasks
  */
 import { NavLink, Outlet } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext.jsx";
 import { initials } from "../utils/format.js";
 
+const ADMIN_LINKS = [
+  { path: "dashboard", label: "Dashboard", icon: "▦" },
+  { path: "projects", label: "Projects", icon: "▤" },
+  { path: "tasks", label: "All Tasks", icon: "✓" },
+  { path: "employees", label: "Employees", icon: "☺" },
+];
+
+const EMPLOYEE_LINKS = [
+  { path: "dashboard", label: "My Dashboard", icon: "▦" },
+  { path: "projects", label: "My Projects", icon: "▤" },
+  { path: "tasks", label: "My Tasks", icon: "✓" },
+];
+
 // Sidebar + top bar; the current page is drawn where <Outlet /> is.
 export default function Layout() {
-  const { user, isAdmin, logout } = useAuth();
-
-  const links = [
-    { to: "/dashboard", label: "Dashboard", icon: "▦" },
-    { to: "/projects", label: isAdmin ? "Projects" : "My Projects", icon: "▤" },
-    { to: "/tasks", label: isAdmin ? "All Tasks" : "My Tasks", icon: "✓" },
-    ...(isAdmin ? [{ to: "/employees", label: "Employees", icon: "☺" }] : []),
-  ];
+  const { user, isAdmin, panelPath, logout } = useAuth();
+  const links = isAdmin ? ADMIN_LINKS : EMPLOYEE_LINKS;
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${isAdmin ? "theme-admin" : "theme-employee"}`}>
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-mark">✓</span>
@@ -29,7 +39,11 @@ export default function Layout() {
         <div className="panel-tag">{isAdmin ? "Admin panel" : "Employee panel"}</div>
         <nav>
           {links.map((link) => (
-            <NavLink key={link.to} to={link.to} className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
+            <NavLink
+              key={link.path}
+              to={`${panelPath}/${link.path}`}
+              className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+            >
               <span className="nav-icon" aria-hidden="true">{link.icon}</span>
               {link.label}
             </NavLink>
@@ -39,7 +53,9 @@ export default function Layout() {
 
       <div className="main">
         <header className="topbar">
-          <div />
+          <span className={`role-pill ${isAdmin ? "role-pill-admin" : "role-pill-employee"}`}>
+            {isAdmin ? "Administrator" : "Employee"}
+          </span>
           <div className="user-chip">
             <span className="avatar">{initials(user.full_name)}</span>
             <div>

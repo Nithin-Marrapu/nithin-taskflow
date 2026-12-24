@@ -7,14 +7,14 @@ import { useAuth } from "../context/AuthContext.jsx";
 
 // Email + password form. Already logged in? Go straight to the dashboard.
 export default function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, panelPath, login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user) return <Navigate to={`${panelPath}/dashboard`} replace />;
 
   // Try to log in; show the server's message if it fails.
   const handleSubmit = async (event) => {
@@ -22,8 +22,9 @@ export default function LoginPage() {
     setError("");
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
-      navigate("/dashboard");
+      const loggedIn = await login(email.trim(), password);
+      // Each role lands in its own panel.
+      navigate(loggedIn.role === "admin" ? "/admin/dashboard" : "/employee/dashboard");
     } catch (err) {
       setError(err.message);
     } finally {

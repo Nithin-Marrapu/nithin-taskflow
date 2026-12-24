@@ -266,3 +266,22 @@ input, select, textarea, button { font: inherit; color: inherit; }
   .form-row { grid-template-columns: 1fr; }
   .grid-2 { grid-template-columns: 1fr; }
 }
+
+/* =========================================================================
+   Separate look for each panel
+   ========================================================================= */
+.theme-employee { --primary: #0d9488; --primary-dark: #0f766e; --primary-soft: #e6f6f4; }
+.theme-employee .sidebar { background: #10292b; }
+.theme-employee .nav-link:hover { background: #1b3d40; }
+
+.role-pill { font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 999px; }
+.role-pill-admin { background: #eef0ff; color: #4f46e5; }
+.role-pill-employee { background: #e6f6f4; color: #0d9488; }
+
+/* Access denied page */
+.denied-page { min-height: 100vh; display: grid; place-items: center; background: var(--bg); padding: 20px; }
+.denied-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 40px;
+  max-width: 440px; text-align: center; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; align-items: center;
+}
+.denied-icon { font-size: 40px; }

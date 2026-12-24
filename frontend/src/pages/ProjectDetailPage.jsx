@@ -12,7 +12,7 @@ import { formatDate } from "../utils/format.js";
 // Reads the project id from the URL (/projects/:projectId).
 export default function ProjectDetailPage() {
   const { projectId } = useParams();
-  const { isAdmin } = useAuth();
+  const { isAdmin, panelPath } = useAuth();
   const navigate = useNavigate();
   const [project, setProject] = useState(null);
   const [error, setError] = useState("");
@@ -33,18 +33,18 @@ export default function ProjectDetailPage() {
     if (!window.confirm(warning)) return;
     try {
       await projectsApi.remove(project.id);
-      navigate("/projects");
+      navigate(`${panelPath}/projects`);
     } catch (err) {
       setError(err.message);
     }
   };
 
-  if (error) return (<div><Link to="/projects" className="back-link">← Projects</Link><ErrorBox message={error} /></div>);
+  if (error) return (<div><Link to={`${panelPath}/projects`} className="back-link">← Projects</Link><ErrorBox message={error} /></div>);
   if (!project) return <div className="page-loading">Loading project…</div>;
 
   return (
     <div>
-      <Link to="/projects" className="back-link">← Projects</Link>
+      <Link to={`${panelPath}/projects`} className="back-link">← Projects</Link>
 
       <div className="page-header">
         <div>

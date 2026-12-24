@@ -13,7 +13,7 @@ import { PROJECT_STATUS_OPTIONS, formatDate } from "../utils/format.js";
 
 // Project cards with search and a status filter.
 export default function ProjectsPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, panelPath } = useAuth();
   const [projects, setProjects] = useState(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -64,7 +64,7 @@ export default function ProjectsPage() {
       ) : (
         <div className="project-grid">
           {projects.map((project) => (
-            <Link key={project.id} to={`/projects/${project.id}`} className="card project-card">
+            <Link key={project.id} to={`${panelPath}/projects/${project.id}`} className="card project-card">
               <div className="project-card-top">
                 <h3>{project.name}</h3>
                 <ProjectStatusBadge status={project.status} />
