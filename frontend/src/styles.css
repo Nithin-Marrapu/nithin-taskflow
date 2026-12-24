@@ -285,3 +285,81 @@ input, select, textarea, button { font: inherit; color: inherit; }
   max-width: 440px; text-align: center; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; align-items: center;
 }
 .denied-icon { font-size: 40px; }
+
+/* =========================================================================
+   🎄 Christmas theme
+   Everything seasonal lives in this one block. Delete it to go back to the
+   normal colours — no other file needs to change.
+   ========================================================================= */
+:root {
+  --bg: #fbf8f3;              /* warm snow white */
+  --border: #ece4d8;
+  --primary: #b91c1c;         /* Christmas red */
+  --primary-dark: #991b1b;
+  --primary-soft: #fde8e8;
+  --green: #15803d;           /* pine green */
+  --green-soft: #e3f4e8;
+  --blue: #b7791f;            /* "in progress" becomes warm gold */
+  --blue-soft: #fbf1dc;
+  --amber: #c2410c;
+  --amber-soft: #fdeee3;
+}
+
+/* Admin panel: deep pine green with red highlights */
+.theme-admin .sidebar { background: linear-gradient(180deg, #0f3d26 0%, #0a2b1b 100%); }
+.theme-admin .nav-link:hover { background: #17573a; }
+.role-pill-admin { background: #fde8e8; color: #b91c1c; }
+
+/* Employee panel: deep red with green highlights */
+.theme-employee { --primary: #15803d; --primary-dark: #166534; --primary-soft: #e3f4e8; }
+.theme-employee .sidebar { background: linear-gradient(180deg, #7f1d1d 0%, #5c1414 100%); }
+.theme-employee .nav-link:hover { background: #962626; }
+.role-pill-employee { background: #e3f4e8; color: #15803d; }
+
+/* Gold brand mark with a small star on top */
+.brand-mark { background: #d4a017; color: #3b2a00; position: relative; }
+.brand-mark::after { content: "★"; position: absolute; top: -9px; right: -6px; font-size: 11px; color: #f5c542; }
+
+/* Gold underline on the active menu item */
+.nav-link.active { box-shadow: inset 3px 0 0 #f5c542; }
+
+/* Dashboard numbers in festive colours */
+.seg-todo { background: #d9cfc1; }
+.progress-fill { background: linear-gradient(90deg, #15803d, #22a35a); }
+
+/* Login page: night sky with falling snow */
+.login-page {
+  background: linear-gradient(160deg, #0f3d26 0%, #0b2a1c 45%, #5c1414 100%);
+  position: relative;
+  overflow: hidden;
+}
+.login-page::before,
+.login-page::after {
+  content: "";
+  position: absolute;
+  inset: -100% 0 0 0;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(2px 2px at 120px 80px, #fff, transparent),
+    radial-gradient(3px 3px at 220px 150px, #fff, transparent),
+    radial-gradient(2px 2px at 320px 40px, #fff, transparent),
+    radial-gradient(3px 3px at 60px 200px, #fff, transparent),
+    radial-gradient(2px 2px at 280px 260px, #fff, transparent);
+  background-size: 360px 300px;
+  opacity: 0.7;
+  animation: snowfall 14s linear infinite;
+  pointer-events: none;
+}
+.login-page::after { background-size: 260px 240px; opacity: 0.45; animation-duration: 22s; }
+@keyframes snowfall { to { transform: translateY(50%); } }
+.login-card { position: relative; z-index: 1; border-top: 5px solid #b91c1c; }
+.season-greeting { text-align: center; color: #b91c1c; font-weight: 600; font-size: 13px; }
+
+/* People who prefer less motion get still snow */
+@media (prefers-reduced-motion: reduce) {
+  .login-page::before, .login-page::after { animation: none; }
+}
+
+/* Panel label in light gold so it stays readable on the green and red sidebars */
+.panel-tag { color: #f3d58a; }
+.theme-admin .nav-link, .theme-employee .nav-link { color: #f4efe6; }

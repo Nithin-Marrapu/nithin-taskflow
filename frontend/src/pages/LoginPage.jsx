@@ -40,6 +40,7 @@ export default function LoginPage() {
           <span>TaskFlow</span>
         </div>
         <p className="muted">Organise projects and track your team’s work.</p>
+        <div className="season-greeting">🎄 Merry Christmas from the TaskFlow team 🎄</div>
 
         <ErrorBox message={error} />
 
