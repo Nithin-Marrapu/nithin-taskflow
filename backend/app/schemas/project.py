@@ -1,0 +1,42 @@
+"""Request and response shapes for projects."""
+
+from datetime import date, datetime
+
+from pydantic import Field
+
+from app.models.base import ProjectStatus
+from app.schemas.common import ApiModel
+
+
+class ProjectCreate(ApiModel):
+    name: str = Field(min_length=2, max_length=150)
+    description: str | None = Field(default=None, max_length=2000)
+    status: ProjectStatus = ProjectStatus.ACTIVE
+    deadline: date | None = None
+
+
+class ProjectUpdate(ApiModel):
+    """Every field is optional: only the ones sent are changed."""
+
+    name: str | None = Field(default=None, min_length=2, max_length=150)
+    description: str | None = Field(default=None, max_length=2000)
+    status: ProjectStatus | None = None
+    deadline: date | None = None
+
+
+class ProjectOut(ApiModel):
+    """A project plus live task counts, so the list can show progress bars."""
+
+    id: int
+    name: str
+    description: str | None
+    status: ProjectStatus
+    deadline: date | None
+    created_at: datetime
+    updated_at: datetime
+
+    task_count: int = 0
+    completed_count: int = 0
+    in_progress_count: int = 0
+    todo_count: int = 0
+    progress_percent: int = 0  # completed tasks as a share of all tasks, 0-100
