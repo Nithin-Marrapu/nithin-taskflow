@@ -395,3 +395,38 @@ input, select, textarea, button { font: inherit; color: inherit; }
   color: var(--muted); font-size: 13px;
 }
 @media (max-width: 860px) { .board { grid-template-columns: 1fr; } }
+
+/* =========================================================================
+   Leaderboard
+   ========================================================================= */
+.segmented { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+.segment { border: none; background: none; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: 500; color: var(--muted); }
+.segment-active { background: var(--primary); color: #fff; }
+
+.podium { display: flex; justify-content: center; align-items: flex-end; gap: 18px; margin: 8px 0 24px; flex-wrap: wrap; }
+.podium-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
+  width: 230px; padding: 20px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.podium-1 { order: 2; padding-top: 30px; padding-bottom: 30px; border: 2px solid #d4a017; background: linear-gradient(180deg, #fff8e1, var(--surface)); }
+.podium-2 { order: 1; border-top: 4px solid #a8a9ad; }
+.podium-3 { order: 3; border-top: 4px solid #cd7f32; }
+.podium-me { outline: 3px solid var(--primary-soft); }
+.podium-medal { font-size: 34px; line-height: 1; }
+.podium-avatar { width: 52px; height: 52px; font-size: 18px; margin: 6px 0; }
+.podium-name { font-weight: 700; font-size: 16px; }
+.podium-points { font-size: 30px; font-weight: 800; color: var(--primary); margin-top: 6px; }
+.podium-points span { font-size: 14px; font-weight: 600; color: var(--muted); }
+
+.rank-cell { font-size: 18px; font-weight: 700; width: 70px; }
+.points-cell { font-weight: 700; font-size: 16px; color: var(--primary); }
+.row-me { background: var(--primary-soft); }
+.row-me:hover { background: var(--primary-soft) !important; }
+.you-tag { margin-left: 8px; background: var(--primary); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 600; }
+.badge-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.award { background: #fff6dc; color: #7a5b00; border: 1px solid #f1dc9c; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+.scoring-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.scoring-grid div { background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+.scoring-grid strong { color: var(--primary); font-size: 18px; margin-right: 6px; }
+.scoring-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

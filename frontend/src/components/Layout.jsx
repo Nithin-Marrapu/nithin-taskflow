@@ -3,8 +3,8 @@
  *
  * Each panel has its own links and its own colour, so it's always obvious
  * which panel you're in:
- *   Admin panel              → Dashboard, Projects, All Tasks, Employees
- *   Employee panel           → Dashboard, My Board, My Projects, My Tasks
+ *   Admin panel              → Dashboard, Projects, All Tasks, Employees, Leaderboard
+ *   Employee panel           → Dashboard, My Board, My Projects, My Tasks, Leaderboard
  */
 import { NavLink, Outlet } from "react-router-dom";
 
@@ -16,6 +16,7 @@ const ADMIN_LINKS = [
   { path: "projects", label: "Projects", icon: "▤" },
   { path: "tasks", label: "All Tasks", icon: "✓" },
   { path: "employees", label: "Employees", icon: "☺" },
+  { path: "leaderboard", label: "Leaderboard", icon: "🏆" },
 ];
 
 const EMPLOYEE_LINKS = [
@@ -23,6 +24,7 @@ const EMPLOYEE_LINKS = [
   { path: "board", label: "My Board", icon: "▥" },
   { path: "projects", label: "My Projects", icon: "▤" },
   { path: "tasks", label: "My Tasks", icon: "✓" },
+  { path: "leaderboard", label: "Leaderboard", icon: "🏆" },
 ];
 
 // Sidebar + top bar; the current page is drawn where <Outlet /> is.

@@ -13,6 +13,10 @@ export const dashboardApi = {
   summary: () => request("/api/dashboard"),
 };
 
+export const leaderboardApi = {
+  get: (period = "month") => request(`/api/leaderboard${toQuery({ period })}`),
+};
+
 export const projectsApi = {
   list: (params = {}) => request(`/api/projects${toQuery(params)}`),
   get: (id) => request(`/api/projects/${id}`),
