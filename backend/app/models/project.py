@@ -1,0 +1,39 @@
+"""The `projects` table: a project groups related tasks."""
+
+from datetime import date
+from typing import TYPE_CHECKING
+
+from sqlalchemy import Date, ForeignKey, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.database import Base
+from app.models.base import ProjectStatus, TimestampMixin, enum_type
+
+if TYPE_CHECKING:
+    from app.models.task import Task
+    from app.models.user import User
+
+
+class Project(TimestampMixin, Base):
+    __tablename__ = "projects"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Unique so two projects can't share a name and be confused in the UI.
+    name: Mapped[str] = mapped_column(String(150), unique=True, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[ProjectStatus] = mapped_column(
+        enum_type(ProjectStatus), default=ProjectStatus.ACTIVE, nullable=False
+    )
+    deadline: Mapped[date | None] = mapped_column(Date)
+
+    # Who created the project. If that user is ever removed, keep the project (SET NULL).
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_by: Mapped["User | None"] = relationship()
+
+    # Deleting a project deletes its tasks too: a task cannot exist without a project.
+    tasks: Mapped[list["Task"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+    def __repr__(self) -> str:
+        return f"<Project id={self.id} name={self.name!r}>"
