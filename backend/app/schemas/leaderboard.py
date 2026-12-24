@@ -32,6 +32,9 @@ class LeaderboardOut(ApiModel):
     """The whole leaderboard for one period, plus the scoring rules shown in the UI."""
 
     period: LeaderboardPeriod
+    project_id: int | None  # the project filter that was applied, if any
+    job_title: str | None  # the job-title filter that was applied, if any
+    job_titles: list[str]  # every job title in the team, for the filter dropdown
     points_per_priority: dict[str, int]
     on_time_bonus: int
     entries: list[LeaderboardEntry]

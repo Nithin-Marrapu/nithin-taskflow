@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 
-import { tasksApi, usersApi } from "../api/index.js";
+import { projectsApi, tasksApi, usersApi } from "../api/index.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS, formatDate } from "../utils/format.js";
 import TaskDetailModal from "./TaskDetailModal.jsx";
@@ -17,7 +17,19 @@ import { EmptyState, ErrorBox, PriorityBadge, StatusBadge } from "./ui.jsx";
 
 const PAGE_SIZE = 20;
 
-const EMPTY_FILTERS = { search: "", status: "", priority: "", assignee_id: "", sort_by: "created_at", order: "desc" };
+// Default filter values. Empty strings are left out of the request (see toQuery in api/client.js).
+const EMPTY_FILTERS = {
+  search: "",
+  status: "",
+  priority: "",
+  assignee_id: "",
+  project_id: "", // only shown on the All/My Tasks page, not inside a project
+  overdue_only: "", // "true" when the checkbox is ticked
+  due_from: "", // yyyy-mm-dd
+  due_to: "", // yyyy-mm-dd
+  sort_by: "created_at",
+  order: "desc",
+};
 
 // Table of tasks with its own filters, paging and dialogs.
 export default function TaskList({ projectId = null, showProjectColumn = false, onChanged }) {
@@ -28,6 +40,7 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [employees, setEmployees] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [editing, setEditing] = useState(null); // task being edited, or "new"
   const [viewing, setViewing] = useState(null); // task shown in the detail dialog
 
@@ -35,6 +48,11 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
   useEffect(() => {
     if (isAdmin) usersApi.list({ role: "employee" }).then(setEmployees).catch(() => {});
   }, [isAdmin]);
+
+  // Project names for the "Project" filter (not needed when we are already inside one project).
+  useEffect(() => {
+    if (!projectId) projectsApi.list().then(setProjects).catch(() => {});
+  }, [projectId]);
 
   // Ask the API for the current page of tasks using the chosen filters.
   const loadTasks = useCallback(() => {
@@ -59,6 +77,12 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
   const setFilter = (field) => (event) => {
     setFilters({ ...filters, [field]: event.target.value });
     setPage(0); // new filters → back to the first page
+  };
+
+  // The "Overdue only" checkbox: send "true" when ticked, nothing when not.
+  const toggleOverdue = (event) => {
+    setFilters({ ...filters, overdue_only: event.target.checked ? "true" : "" });
+    setPage(0);
   };
 
   /** Refresh the table, and tell the parent page (e.g. to update project progress). */
@@ -118,6 +142,24 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
             {employees.map((person) => <option key={person.id} value={person.id}>{person.full_name}</option>)}
           </select>
         )}
+        {!projectId && (
+          <select value={filters.project_id} onChange={setFilter("project_id")} aria-label="Filter by project">
+            <option value="">All projects</option>
+            {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+          </select>
+        )}
+        <label className="date-filter">
+          Due from
+          <input type="date" value={filters.due_from} max={filters.due_to || undefined} onChange={setFilter("due_from")} />
+        </label>
+        <label className="date-filter">
+          to
+          <input type="date" value={filters.due_to} min={filters.due_from || undefined} onChange={setFilter("due_to")} />
+        </label>
+        <label className="check-filter">
+          <input type="checkbox" checked={filters.overdue_only === "true"} onChange={toggleOverdue} />
+          Overdue only
+        </label>
         <select value={`${filters.sort_by}:${filters.order}`} aria-label="Sort tasks"
           onChange={(e) => {
             const [sort_by, order] = e.target.value.split(":");
@@ -130,7 +172,7 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
           <option value="due_date:asc">Due date: soonest</option>
         </select>
         {hasFilters && (
-          <button className="btn btn-ghost" onClick={() => { setFilters(EMPTY_FILTERS); setPage(0); }}>Clear</button>
+          <button className="btn btn-ghost" onClick={() => { setFilters(EMPTY_FILTERS); setPage(0); }}>Clear filters</button>
         )}
       </div>
 

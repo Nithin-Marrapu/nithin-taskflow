@@ -49,6 +49,9 @@ class TaskService(BaseService):
         Filters, search and sorting are all done in the database, so this stays
         fast even with thousands of tasks.
         """
+        if filters.due_from and filters.due_to and filters.due_from > filters.due_to:
+            raise BusinessRuleError("'Due from' must be on or before 'Due to'")
+
         query = select(Task)
 
         # Employees never see other people's tasks, whatever filters they send.
@@ -210,6 +213,11 @@ class TaskService(BaseService):
             query = query.where(or_(Task.title.ilike(pattern), Task.description.ilike(pattern)))
         if filters.overdue_only:
             query = query.where(Task.due_date < date.today(), Task.status != TaskStatus.COMPLETED)
+        # Due-date range: tasks without a due date never match a range.
+        if filters.due_from is not None:
+            query = query.where(Task.due_date >= filters.due_from)
+        if filters.due_to is not None:
+            query = query.where(Task.due_date <= filters.due_to)
         return query
 
     @staticmethod

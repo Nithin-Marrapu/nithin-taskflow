@@ -1,6 +1,8 @@
 """Dashboard, leaderboard and health-check endpoints."""
 
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Query
 from sqlalchemy import text
 
 from app.api.deps import CurrentUser, DbSession
@@ -12,18 +14,28 @@ router = APIRouter(tags=["Dashboard"])
 
 
 @router.get("/dashboard", response_model=DashboardOut)
-def dashboard(db: DbSession, user: CurrentUser):
-    """Company-wide numbers for admins; personal numbers for employees."""
-    return DashboardService(db).summary(viewer=user)
+def dashboard(db: DbSession, user: CurrentUser, project_id: int | None = None):
+    """
+    Company-wide numbers for admins; personal numbers for employees.
+    Pass project_id to see the numbers for one project only.
+    """
+    return DashboardService(db).summary(viewer=user, project_id=project_id)
 
 
 @router.get("/leaderboard", response_model=LeaderboardOut)
-def leaderboard(db: DbSession, _user: CurrentUser, period: LeaderboardPeriod = LeaderboardPeriod.MONTH):
+def leaderboard(
+    db: DbSession,
+    _user: CurrentUser,
+    period: LeaderboardPeriod = LeaderboardPeriod.MONTH,
+    project_id: Annotated[int | None, Query(description="Only count tasks from this project")] = None,
+    job_title: Annotated[str | None, Query(max_length=100, description="Only rank people with this job title")] = None,
+):
     """
     Team leaderboard: employees ranked by points for completed tasks.
     Everyone can see it, so the whole team can follow who's leading.
+    Optional filters: one project, and/or one job title.
     """
-    return LeaderboardService(db).build(period)
+    return LeaderboardService(db).build(period, project_id=project_id, job_title=job_title or None)
 
 
 @router.get("/health", tags=["Health"])

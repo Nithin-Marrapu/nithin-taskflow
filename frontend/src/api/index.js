@@ -10,11 +10,13 @@ export const authApi = {
 };
 
 export const dashboardApi = {
-  summary: () => request("/api/dashboard"),
+  // projectId is optional: pass it to see one project's numbers only.
+  summary: (projectId = "") => request(`/api/dashboard${toQuery({ project_id: projectId })}`),
 };
 
 export const leaderboardApi = {
-  get: (period = "month") => request(`/api/leaderboard${toQuery({ period })}`),
+  // filters: { project_id, job_title } — both optional; empty values are left out.
+  get: (period = "month", filters = {}) => request(`/api/leaderboard${toQuery({ period, ...filters })}`),
 };
 
 export const projectsApi = {

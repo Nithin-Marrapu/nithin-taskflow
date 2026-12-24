@@ -7,13 +7,27 @@
  * error is shown.
  *
  * Uses the browser's built-in drag-and-drop, so no extra library is needed.
+ *
+ * Filters (search, project, priority) work in the browser on the tasks
+ * already loaded, so they are instant and dragging keeps working.
  */
 import { useEffect, useState } from "react";
 
 import { tasksApi } from "../api/index.js";
 import TaskDetailModal from "../components/TaskDetailModal.jsx";
 import { EmptyState, ErrorBox, PriorityBadge } from "../components/ui.jsx";
-import { STATUS_OPTIONS, formatDate } from "../utils/format.js";
+import { PRIORITY_OPTIONS, STATUS_OPTIONS, formatDate } from "../utils/format.js";
+
+const EMPTY_FILTERS = { search: "", project: "", priority: "" };
+
+// True if a task matches every filter that is set (empty filters match everything).
+function matchesFilters(task, filters) {
+  const text = filters.search.trim().toLowerCase();
+  const inText = !text || `${task.title} ${task.description || ""}`.toLowerCase().includes(text);
+  const inProject = !filters.project || task.project_name === filters.project;
+  const inPriority = !filters.priority || task.priority === filters.priority;
+  return inText && inProject && inPriority;
+}
 
 // One draggable card.
 function TaskCard({ task, onOpen }) {
@@ -83,6 +97,7 @@ export default function BoardPage() {
   const [tasks, setTasks] = useState(null);
   const [error, setError] = useState("");
   const [viewing, setViewing] = useState(null);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
 
   // The API only returns the logged-in employee's own tasks.
   useEffect(() => {
@@ -111,6 +126,14 @@ export default function BoardPage() {
 
   if (tasks === null && !error) return <div className="page-loading">Loading your board…</div>;
 
+  // Returns a change handler for one filter, e.g. setFilter("priority").
+  const setFilter = (field) => (event) => setFilters({ ...filters, [field]: event.target.value });
+
+  const allTasks = tasks || [];
+  const projectNames = [...new Set(allTasks.map((t) => t.project_name))].sort(); // for the dropdown
+  const visibleTasks = allTasks.filter((t) => matchesFilters(t, filters));
+  const hasFilters = JSON.stringify(filters) !== JSON.stringify(EMPTY_FILTERS);
+
   return (
     <div>
       <div className="page-header">
@@ -119,6 +142,27 @@ export default function BoardPage() {
           <p className="muted">Drag a card to another column to update its status. Click a card for details.</p>
         </div>
       </div>
+
+      {/* ---------------- Filters ---------------- */}
+      {allTasks.length > 0 && (
+        <div className="toolbar">
+          <input className="search" placeholder="Search your tasks…" value={filters.search} onChange={setFilter("search")} />
+          <select value={filters.project} onChange={setFilter("project")} aria-label="Filter by project">
+            <option value="">All projects</option>
+            {projectNames.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+          <select value={filters.priority} onChange={setFilter("priority")} aria-label="Filter by priority">
+            <option value="">All priorities</option>
+            {PRIORITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          {hasFilters && (
+            <>
+              <span className="muted small">Showing {visibleTasks.length} of {allTasks.length}</span>
+              <button className="btn btn-ghost" onClick={() => setFilters(EMPTY_FILTERS)}>Clear filters</button>
+            </>
+          )}
+        </div>
+      )}
 
       <ErrorBox message={error} />
 
@@ -131,7 +175,7 @@ export default function BoardPage() {
               key={option.value}
               status={option.value}
               label={option.label}
-              tasks={(tasks || []).filter((t) => t.status === option.value)}
+              tasks={visibleTasks.filter((t) => t.status === option.value)}
               onDropTask={moveTask}
               onOpen={setViewing}
             />

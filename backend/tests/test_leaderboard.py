@@ -107,3 +107,28 @@ def test_employees_can_see_the_leaderboard(client, employee, other_employee):
 def test_invalid_period_and_missing_login(client, admin_headers):
     assert client.get("/api/leaderboard?period=year", headers=admin_headers).status_code == 422
     assert client.get("/api/leaderboard").status_code == 401
+
+
+def test_project_filter_only_counts_that_projects_tasks(client, admin_headers, project, make_task, employee):
+    """With project_id, tasks from other projects don't add points."""
+    other = client.post("/api/projects", json={"name": "Mobile App"}, headers=admin_headers).json()
+    finish(client, admin_headers, make_task(project["id"], priority="high", assignee_id=employee.id)["id"])
+    finish(client, admin_headers, make_task(other["id"], priority="low", assignee_id=employee.id)["id"])
+
+    body = client.get(f"/api/leaderboard?project_id={other['id']}", headers=admin_headers).json()
+    row = {r["full_name"]: r for r in body["entries"]}[employee.full_name]
+    assert row["points"] == 1  # only the low-priority task in "Mobile App"
+    assert body["project_id"] == other["id"]
+
+    assert client.get("/api/leaderboard?project_id=9999", headers=admin_headers).status_code == 404
+
+
+def test_job_title_filter_and_options(client, admin_headers, employee, other_employee, db):
+    """job_title ranks only people with that title (any case); job_titles lists every title for the dropdown."""
+    employee.job_title = "Backend Developer"
+    other_employee.job_title = "Designer"
+    db.commit()
+
+    body = client.get("/api/leaderboard?job_title=backend developer", headers=admin_headers).json()
+    assert [r["full_name"] for r in body["entries"]] == [employee.full_name]
+    assert body["job_titles"] == ["Backend Developer", "Designer"]

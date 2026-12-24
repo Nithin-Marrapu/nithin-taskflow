@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from "react";
 
-import { leaderboardApi } from "../api/index.js";
+import { leaderboardApi, projectsApi } from "../api/index.js";
 import { EmptyState, ErrorBox } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { initials } from "../utils/format.js";
@@ -56,18 +56,39 @@ function PodiumCard({ entry, place, isMe }) {
   );
 }
 
-// The page: loads the leaderboard for the chosen period.
+const EMPTY_FILTERS = { project_id: "", job_title: "" };
+
+// The page: loads the leaderboard for the chosen period and filters.
 export default function LeaderboardPage() {
   const { user } = useAuth();
   const [period, setPeriod] = useState("month");
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [projects, setProjects] = useState([]); // options for the project filter
+  const [jobTitles, setJobTitles] = useState([]); // options for the job-title filter (sent by the API)
 
-  // Reload whenever the period changes.
+  // Project names for the dropdown (employees only see projects they have tasks in).
+  useEffect(() => {
+    projectsApi.list().then(setProjects).catch(() => {});
+  }, []);
+
+  // Reload whenever the period or a filter changes.
   useEffect(() => {
     setData(null);
-    leaderboardApi.get(period).then(setData).catch((err) => setError(err.message));
-  }, [period]);
+    setError("");
+    leaderboardApi
+      .get(period, filters)
+      .then((result) => {
+        setData(result);
+        setJobTitles(result.job_titles); // kept separately so the dropdown doesn't flicker while loading
+      })
+      .catch((err) => setError(err.message));
+  }, [period, filters]);
+
+  // Returns a change handler for one filter, e.g. setFilter("job_title").
+  const setFilter = (field) => (event) => setFilters({ ...filters, [field]: event.target.value });
+  const hasFilters = filters.project_id !== "" || filters.job_title !== "";
 
   const entries = data?.entries ?? [];
   const hasScores = entries.some((e) => e.points > 0);
@@ -95,12 +116,28 @@ export default function LeaderboardPage() {
         </div>
       </div>
 
+      {/* ---------------- Filters ---------------- */}
+      <div className="toolbar">
+        <select value={filters.project_id} onChange={setFilter("project_id")} aria-label="Filter by project">
+          <option value="">All projects</option>
+          {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+        </select>
+        <select value={filters.job_title} onChange={setFilter("job_title")} aria-label="Filter by job title">
+          <option value="">All roles</option>
+          {jobTitles.map((title) => <option key={title} value={title}>{title}</option>)}
+        </select>
+        {hasFilters && <button className="btn btn-ghost" onClick={() => setFilters(EMPTY_FILTERS)}>Clear filters</button>}
+      </div>
+
       <ErrorBox message={error} />
 
       {data === null && !error ? (
         <div className="page-loading">Loading leaderboard…</div>
       ) : !hasScores ? (
-        <EmptyState title="No completed tasks in this period yet" hint="Complete a task to get on the board!" />
+        <EmptyState
+          title={hasFilters ? "No completed tasks match these filters" : "No completed tasks in this period yet"}
+          hint={hasFilters ? "Try another project or role, or clear the filters." : "Complete a task to get on the board!"}
+        />
       ) : (
         <>
           {/* ---------------- Podium ---------------- */}

@@ -158,6 +158,14 @@ input, select, textarea, button { font: inherit; color: inherit; }
 /* ---------- Toolbar: search + filters ---------- */
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .toolbar .search { flex: 1; min-width: 220px; }
+.toolbar { align-items: center; }
+/* "Due from [date] to [date]" — label text and its date box on one line */
+.date-filter { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+/* "Overdue only" checkbox: a plain checkbox, not a boxed input */
+.check-filter { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.toolbar .check-filter input { padding: 0; width: 16px; height: 16px; accent-color: var(--primary); }
+/* Filter that sits in the page header (dashboard), not under it */
+.toolbar-inline { margin-bottom: 0; }
 
 /* ---------- Modal ---------- */
 .modal-backdrop {

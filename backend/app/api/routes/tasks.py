@@ -1,5 +1,6 @@
 """Task endpoints: list with filters, view, update (incl. status), delete, history."""
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -20,6 +21,8 @@ def task_filters(
     assignee_id: Annotated[int | None, Query(description="Employee id. Use 0 for unassigned tasks.")] = None,
     search: Annotated[str | None, Query(max_length=100, description="Matches task title or description")] = None,
     overdue_only: bool = False,
+    due_from: Annotated[date | None, Query(description="Only tasks due on or after this date")] = None,
+    due_to: Annotated[date | None, Query(description="Only tasks due on or before this date")] = None,
     sort_by: TaskSortField = TaskSortField.CREATED_AT,
     order: SortOrder = SortOrder.DESC,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
@@ -33,6 +36,8 @@ def task_filters(
         assignee_id=assignee_id,
         search=search,
         overdue_only=overdue_only,
+        due_from=due_from,
+        due_to=due_to,
         sort_by=sort_by,
         order=order,
         limit=limit,

@@ -100,6 +100,8 @@ class TaskFilters:
     assignee_id: int | None = None
     search: str | None = None
     overdue_only: bool = False
+    due_from: date | None = None  # only tasks due on or after this day
+    due_to: date | None = None  # only tasks due on or before this day
     sort_by: TaskSortField = TaskSortField.CREATED_AT
     order: SortOrder = SortOrder.DESC
     limit: int = 50

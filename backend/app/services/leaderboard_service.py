@@ -7,6 +7,10 @@ Scoring (simple, so everyone understands it):
     Low priority task completed     → 1 point
     Finished on or before due date  → +1 bonus point
 
+Filters (optional, can be combined):
+    project_id  → only tasks from that project count
+    job_title   → only people with that job title are ranked (e.g. "Backend Developer")
+
 Badges:
     top_performer       → rank 1 (with at least one point)
     always_on_time      → every task with a due date finished on time (at least 2 such tasks)
@@ -18,7 +22,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 
-from app.models import Task, TaskPriority, TaskStatus, User, UserRole
+from app.models import Project, Task, TaskPriority, TaskStatus, User, UserRole
 from app.models.base import utcnow
 from app.schemas.leaderboard import LeaderboardEntry, LeaderboardOut, LeaderboardPeriod
 from app.services.base import BaseService
@@ -43,16 +47,18 @@ class _Score:
 class LeaderboardService(BaseService):
     """Builds the ranked leaderboard for a chosen period."""
 
-    def build(self, period: LeaderboardPeriod) -> LeaderboardOut:
-        """Score every active employee for the period and return them ranked."""
-        employees = list(
-            self.db.scalars(
-                select(User).where(User.role == UserRole.EMPLOYEE, User.is_active.is_(True)).order_by(User.full_name)
-            )
-        )
+    def build(
+        self, period: LeaderboardPeriod, project_id: int | None = None, job_title: str | None = None
+    ) -> LeaderboardOut:
+        """Score every active employee for the period (and optional filters) and return them ranked."""
+        if project_id is not None:
+            self._get_or_404(Project, project_id, "Project")  # clear 404 instead of an empty board
+
+        team = self._active_employees()
+        employees = [e for e in team if job_title is None or (e.job_title or "").lower() == job_title.lower()]
         scores = {employee.id: _Score() for employee in employees}
 
-        for task in self._completed_tasks(period):
+        for task in self._completed_tasks(period, project_id):
             if task.assignee_id in scores:
                 self._add_task(scores[task.assignee_id], task)
 
@@ -61,15 +67,25 @@ class LeaderboardService(BaseService):
 
         return LeaderboardOut(
             period=period,
+            project_id=project_id,
+            job_title=job_title,
+            job_titles=sorted({e.job_title for e in team if e.job_title}),
             points_per_priority={priority.value: points for priority, points in POINTS_PER_PRIORITY.items()},
             on_time_bonus=ON_TIME_BONUS,
             entries=entries,
         )
 
     # -------------------------------- Helpers ---------------------------------
-    def _completed_tasks(self, period: LeaderboardPeriod) -> list[Task]:
-        """Tasks completed within the period (only the columns the score needs are used)."""
+    def _active_employees(self) -> list[User]:
+        """Every active employee, sorted by name (admins are not ranked)."""
+        query = select(User).where(User.role == UserRole.EMPLOYEE, User.is_active.is_(True)).order_by(User.full_name)
+        return list(self.db.scalars(query))
+
+    def _completed_tasks(self, period: LeaderboardPeriod, project_id: int | None = None) -> list[Task]:
+        """Tasks completed within the period, optionally only from one project."""
         query = select(Task).where(Task.status == TaskStatus.COMPLETED, Task.assignee_id.is_not(None))
+        if project_id is not None:
+            query = query.where(Task.project_id == project_id)
         days = PERIOD_DAYS[period]
         if days is not None:
             query = query.where(Task.completed_at >= utcnow() - timedelta(days=days))

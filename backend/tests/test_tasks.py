@@ -215,3 +215,31 @@ def test_activity_log_records_changes(client, admin_headers, project, make_task,
 
     assert actions == ["status_changed", "assigned", "created"]  # newest first
     assert history[0]["actor_name"] == employee.full_name
+
+
+def test_filter_by_due_date_range(client, admin_headers, project, make_task):
+    """due_from / due_to keep only tasks due inside the range (tasks with no due date never match)."""
+    today = date.today()
+    make_task(project["id"], title="Due soon", due_date=(today + timedelta(days=2)).isoformat())
+    make_task(project["id"], title="Due later", due_date=(today + timedelta(days=20)).isoformat())
+    make_task(project["id"], title="No due date")
+
+    def titles(query: str) -> set[str]:
+        body = client.get(f"/api/tasks?{query}", headers=admin_headers).json()
+        return {task["title"] for task in body["items"]}
+
+    week_end = (today + timedelta(days=7)).isoformat()
+    assert titles(f"due_to={week_end}") == {"Due soon"}
+    assert titles(f"due_from={week_end}") == {"Due later"}
+    assert titles(f"due_from={today.isoformat()}&due_to={week_end}") == {"Due soon"}
+
+
+def test_due_date_range_must_be_in_order(client, admin_headers):
+    """'From' after 'to' is a clear 422, not a silently empty list."""
+    today = date.today()
+    response = client.get(
+        f"/api/tasks?due_from={(today + timedelta(days=5)).isoformat()}&due_to={today.isoformat()}",
+        headers=admin_headers,
+    )
+    assert response.status_code == 422
+    assert "Due from" in response.json()["detail"]

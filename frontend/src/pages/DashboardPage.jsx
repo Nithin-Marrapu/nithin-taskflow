@@ -1,10 +1,11 @@
 /**
  * Dashboard: totals, task status breakdown and workload per employee.
  * Admins see the whole company; employees see their own numbers.
+ * A project dropdown narrows every number to one project.
  */
 import { useEffect, useState } from "react";
 
-import { dashboardApi } from "../api/index.js";
+import { dashboardApi, projectsApi } from "../api/index.js";
 import { ErrorBox } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -44,18 +45,29 @@ function Legend() {
   );
 }
 
-// Loads the summary once, then draws the cards and charts.
+// Loads the summary (for all projects or one), then draws the cards and charts.
 export default function DashboardPage() {
   const { user, isAdmin } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [projects, setProjects] = useState([]); // options for the project filter
+  const [projectId, setProjectId] = useState(""); // "" = all projects
 
+  // Project names for the dropdown (employees only see projects they have tasks in).
   useEffect(() => {
-    dashboardApi.summary().then(setData).catch((err) => setError(err.message));
+    projectsApi.list().then(setProjects).catch(() => {});
   }, []);
+
+  // Reload the numbers whenever the chosen project changes.
+  useEffect(() => {
+    setError("");
+    dashboardApi.summary(projectId).then(setData).catch((err) => setError(err.message));
+  }, [projectId]);
 
   if (error) return <ErrorBox message={error} />;
   if (!data) return <div className="page-loading">Loading dashboard…</div>;
+
+  const chosenProject = projects.find((p) => String(p.id) === projectId);
 
   // The widest workload bar = the busiest employee, so bars are comparable.
   const maxLoad = Math.max(1, ...data.tasks_by_employee.map((row) => row.total));
@@ -65,7 +77,18 @@ export default function DashboardPage() {
       <div className="page-header">
         <div>
           <h1>{isAdmin ? "Team dashboard" : `Hi, ${user.full_name.split(" ")[0]}`}</h1>
-          <p className="muted">{isAdmin ? "How work is going across all projects." : "Your work at a glance."}</p>
+          <p className="muted">
+            {chosenProject
+              ? `Numbers for ${chosenProject.name} only.`
+              : isAdmin ? "How work is going across all projects." : "Your work at a glance."}
+          </p>
+        </div>
+        <div className="toolbar toolbar-inline">
+          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label="Filter dashboard by project">
+            <option value="">All projects</option>
+            {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+          </select>
+          {projectId && <button className="btn btn-ghost" onClick={() => setProjectId("")}>Clear</button>}
         </div>
       </div>
 

@@ -4,22 +4,28 @@ from datetime import date
 
 from sqlalchemy import func, select
 
+from app.core.exceptions import NotFoundError
 from app.models import Project, Task, TaskStatus, User, UserRole
 from app.schemas.dashboard import DashboardOut, EmployeeWorkload
 from app.services.base import BaseService
+from app.services.project_service import ProjectService
 
 
 class DashboardService(BaseService):
     """Builds the numbers shown on the dashboard."""
 
-    def summary(self, viewer: User) -> DashboardOut:
+    def summary(self, viewer: User, project_id: int | None = None) -> DashboardOut:
         """
         Build the dashboard numbers with a few grouped queries.
 
         Admins see the whole company. Employees see the same numbers, but only
         for their own tasks and the projects those tasks belong to.
+        With project_id, every number is limited to that one project.
         """
         scope = [] if viewer.is_admin else [Task.assignee_id == viewer.id]
+        if project_id is not None:
+            self._ensure_project_visible(project_id, viewer)
+            scope.append(Task.project_id == project_id)
 
         # 1. Tasks per status, e.g. {todo: 4, in_progress: 2, completed: 7}
         status_counts = dict(
@@ -41,7 +47,9 @@ class DashboardService(BaseService):
         )
 
         # 3. Projects: all of them for admins, only "their" projects for employees.
-        if viewer.is_admin:
+        if project_id is not None:
+            total_projects = 1  # filtered to one project
+        elif viewer.is_admin:
             total_projects = self.db.scalar(select(func.count(Project.id))) or 0
         else:
             total_projects = self.db.scalar(select(func.count(func.distinct(Task.project_id))).where(*scope)) or 0
@@ -55,19 +63,26 @@ class DashboardService(BaseService):
             pending_tasks=todo + in_progress,
             overdue_tasks=overdue,
             completion_rate=round(completed * 100 / total_tasks) if total_tasks else 0,
-            tasks_by_employee=self._workload(viewer),
+            tasks_by_employee=self._workload(viewer, project_id),
         )
 
-    def _workload(self, viewer: User) -> list[EmployeeWorkload]:
+    def _ensure_project_visible(self, project_id: int, viewer: User) -> None:
+        """404 if the project doesn't exist, or if an employee has no tasks in it."""
+        self._get_or_404(Project, project_id, "Project")
+        if not ProjectService(self.db).can_view(project_id, viewer):
+            raise NotFoundError("Project not found")
+
+    def _workload(self, viewer: User, project_id: int | None = None) -> list[EmployeeWorkload]:
         """
-        Tasks per employee, split by status.
+        Tasks per employee, split by status (optionally only in one project).
 
         Every active employee is listed (even with zero tasks, so admins can see
         who is free), plus an "Unassigned" row if any tasks have no owner.
         """
-        rows = self.db.execute(
-            select(Task.assignee_id, Task.status, func.count(Task.id)).group_by(Task.assignee_id, Task.status)
-        ).all()
+        query = select(Task.assignee_id, Task.status, func.count(Task.id)).group_by(Task.assignee_id, Task.status)
+        if project_id is not None:
+            query = query.where(Task.project_id == project_id)
+        rows = self.db.execute(query).all()
 
         # counts[user_id][status] = number of tasks
         counts: dict[int | None, dict[TaskStatus, int]] = {}
