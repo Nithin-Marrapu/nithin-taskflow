@@ -31,19 +31,20 @@ class DashboardService(BaseService):
         total_tasks = todo + in_progress + completed
 
         # 2. Overdue tasks: due date passed and not completed.
-        overdue = self.db.scalar(
-            select(func.count(Task.id)).where(
-                *scope, Task.due_date < date.today(), Task.status != TaskStatus.COMPLETED
+        overdue = (
+            self.db.scalar(
+                select(func.count(Task.id)).where(
+                    *scope, Task.due_date < date.today(), Task.status != TaskStatus.COMPLETED
+                )
             )
-        ) or 0
+            or 0
+        )
 
         # 3. Projects: all of them for admins, only "their" projects for employees.
         if viewer.is_admin:
             total_projects = self.db.scalar(select(func.count(Project.id))) or 0
         else:
-            total_projects = self.db.scalar(
-                select(func.count(func.distinct(Task.project_id))).where(*scope)
-            ) or 0
+            total_projects = self.db.scalar(select(func.count(func.distinct(Task.project_id))).where(*scope)) or 0
 
         return DashboardOut(
             total_projects=total_projects,

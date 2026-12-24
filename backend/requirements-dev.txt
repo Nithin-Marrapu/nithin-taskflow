@@ -1,4 +1,6 @@
-# Everything the app needs, plus testing tools
+# Everything the app needs, plus testing and code-quality tools
 -r requirements.txt
 pytest==9.1.1
+pytest-cov==7.1.0             # measures how much code the tests cover
 httpx==0.29.0
+ruff==0.17.8                  # linter: catches bugs and style problems

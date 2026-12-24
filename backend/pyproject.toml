@@ -1,0 +1,24 @@
+# Settings for the code-quality tools.
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/W: style errors, F: real bugs (unused imports, undefined names),
+# I: import order, B: common bug patterns, UP: modern Python syntax,
+# SIM: simpler code, N: naming conventions
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "N"]
+# B008 flags FastAPI's normal `Depends()` in function defaults, so it's switched off.
+ignore = ["B008", "UP046"]  # UP046: keep the classic Generic[...] style, which Pydantic documents
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/versions/*" = ["E501"]   # auto-generated migration lines can be long
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/seed.py"]   # demo data loader, not business logic
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
 class Task(TimestampMixin, Base):
     """A piece of work inside a project, with status, priority, due date and assignee."""
+
     __tablename__ = "tasks"
     __table_args__ = (
         # A task must always have a real title (empty strings are refused by the database too).
@@ -26,24 +27,18 @@ class Task(TimestampMixin, Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    project_id: Mapped[int] = mapped_column(
-        ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False
-    )
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[TaskStatus] = mapped_column(
         enum_type(TaskStatus), default=TaskStatus.TODO, index=True, nullable=False
     )
-    priority: Mapped[TaskPriority] = mapped_column(
-        enum_type(TaskPriority), default=TaskPriority.MEDIUM, nullable=False
-    )
+    priority: Mapped[TaskPriority] = mapped_column(enum_type(TaskPriority), default=TaskPriority.MEDIUM, nullable=False)
     due_date: Mapped[date | None] = mapped_column(Date)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Assigned employee. If the user is removed, the task stays but becomes unassigned.
-    assignee_id: Mapped[int | None] = mapped_column(
-        ForeignKey("users.id", ondelete="SET NULL"), index=True
-    )
+    assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
     project: Mapped["Project"] = relationship(back_populates="tasks")
@@ -62,11 +57,7 @@ class Task(TimestampMixin, Base):
     @property
     def is_overdue(self) -> bool:
         """A task is overdue if it has a due date in the past and is not completed yet."""
-        return (
-            self.due_date is not None
-            and self.status != TaskStatus.COMPLETED
-            and self.due_date < date.today()
-        )
+        return self.due_date is not None and self.status != TaskStatus.COMPLETED and self.due_date < date.today()
 
     def __repr__(self) -> str:
         """Short text shown when printing a task while debugging."""

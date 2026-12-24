@@ -10,8 +10,9 @@ YESTERDAY = (date.today() - timedelta(days=1)).isoformat()
 
 # ------------------------------- Creating tasks -------------------------------
 def test_create_task_assigned_to_employee(client, project, make_task, employee):
-    task = make_task(project["id"], title="Build login API", priority="high", assignee_id=employee.id,
-                     due_date=TOMORROW)
+    task = make_task(
+        project["id"], title="Build login API", priority="high", assignee_id=employee.id, due_date=TOMORROW
+    )
 
     assert task["status"] == "todo"  # default status
     assert task["priority"] == "high"
@@ -28,12 +29,12 @@ def test_task_in_missing_project_returns_404(client, admin_headers):
 def test_invalid_task_details_are_rejected(client, admin_headers, project):
     url = f"/api/projects/{project['id']}/tasks"
     cases = [
-        {"title": ""},                                # empty title
-        {"title": "x"},                               # too short
-        {"title": "Valid", "status": "done"},         # status not in the allowed list
-        {"title": "Valid", "priority": "urgent"},     # priority not in the allowed list
-        {"title": "Valid", "due_date": YESTERDAY},    # due date in the past
-        {"title": "Valid", "due_date": "31-12-2030"}, # wrong date format
+        {"title": ""},  # empty title
+        {"title": "x"},  # too short
+        {"title": "Valid", "status": "done"},  # status not in the allowed list
+        {"title": "Valid", "priority": "urgent"},  # priority not in the allowed list
+        {"title": "Valid", "due_date": YESTERDAY},  # due date in the past
+        {"title": "Valid", "due_date": "31-12-2030"},  # wrong date format
     ]
     for payload in cases:
         assert client.post(url, json=payload, headers=admin_headers).status_code == 422, payload
@@ -87,16 +88,16 @@ def test_completing_a_task_sets_and_clears_completed_at(client, admin_headers, p
 
 def test_employee_can_change_status_of_own_task(client, project, make_task, employee):
     task = make_task(project["id"], assignee_id=employee.id)
-    response = client.patch(f"/api/tasks/{task['id']}", json={"status": "in_progress"},
-                            headers=login(client, employee))
+    response = client.patch(f"/api/tasks/{task['id']}", json={"status": "in_progress"}, headers=login(client, employee))
     assert response.status_code == 200
     assert response.json()["status"] == "in_progress"
 
 
 def test_employee_cannot_edit_other_fields(client, project, make_task, employee):
     task = make_task(project["id"], assignee_id=employee.id)
-    response = client.patch(f"/api/tasks/{task['id']}", json={"title": "Changed", "priority": "high"},
-                            headers=login(client, employee))
+    response = client.patch(
+        f"/api/tasks/{task['id']}", json={"title": "Changed", "priority": "high"}, headers=login(client, employee)
+    )
     assert response.status_code == 403
     assert "priority" in response.json()["detail"] and "title" in response.json()["detail"]
 

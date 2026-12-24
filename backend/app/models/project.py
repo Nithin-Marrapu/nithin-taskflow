@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
 class Project(TimestampMixin, Base):
     """A project that groups related tasks."""
+
     __tablename__ = "projects"
 
     id: Mapped[int] = mapped_column(primary_key=True)

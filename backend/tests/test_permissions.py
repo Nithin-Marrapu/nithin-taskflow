@@ -6,7 +6,7 @@ real protection is here in the API: every admin endpoint must refuse an
 employee, even one holding a valid JWT, and even if the token is tampered with.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
@@ -53,7 +53,7 @@ def test_admin_endpoints_need_a_token_at_all(client):
 def test_forged_token_is_rejected(client, employee):
     """A token signed with a different secret (e.g. made up by an attacker) is refused."""
     fake = jwt.encode(
-        {"sub": str(employee.id), "role": "admin", "exp": datetime.now(timezone.utc) + timedelta(hours=1)},
+        {"sub": str(employee.id), "role": "admin", "exp": datetime.now(UTC) + timedelta(hours=1)},
         "attacker-guessed-secret-key-that-is-long-enough",
         algorithm="HS256",
     )
@@ -69,7 +69,7 @@ def test_role_comes_from_database_not_from_token(client, employee):
     """
     settings = get_settings()
     token = jwt.encode(
-        {"sub": str(employee.id), "role": "admin", "exp": datetime.now(timezone.utc) + timedelta(hours=1)},
+        {"sub": str(employee.id), "role": "admin", "exp": datetime.now(UTC) + timedelta(hours=1)},
         settings.jwt_secret_key,
         algorithm=settings.jwt_algorithm,
     )
@@ -81,7 +81,7 @@ def test_expired_token_is_rejected(client, employee):
     """Tokens stop working after they expire; the user must log in again."""
     settings = get_settings()
     expired = jwt.encode(
-        {"sub": str(employee.id), "role": "employee", "exp": datetime.now(timezone.utc) - timedelta(minutes=1)},
+        {"sub": str(employee.id), "role": "employee", "exp": datetime.now(UTC) - timedelta(minutes=1)},
         settings.jwt_secret_key,
         algorithm=settings.jwt_algorithm,
     )

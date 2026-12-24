@@ -78,9 +78,7 @@ def test_employee_cannot_create_or_delete_projects(client, employee_headers, pro
     assert client.delete(f"/api/projects/{project['id']}", headers=employee_headers).status_code == 403
 
 
-def test_employee_only_sees_projects_with_their_tasks(
-    client, admin_headers, employee, other_employee, make_task
-):
+def test_employee_only_sees_projects_with_their_tasks(client, admin_headers, employee, other_employee, make_task):
     project_a = client.post("/api/projects", json={"name": "Project A"}, headers=admin_headers).json()
     project_b = client.post("/api/projects", json={"name": "Project B"}, headers=admin_headers).json()
     make_task(project_a["id"], assignee_id=employee.id)

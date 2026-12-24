@@ -26,9 +26,7 @@ TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "sqlite://")
 # In-memory SQLite needs one shared connection (StaticPool), or each
 # connection would see its own empty database.
 if TEST_DATABASE_URL.startswith("sqlite"):
-    test_engine = create_engine(
-        TEST_DATABASE_URL, connect_args={"check_same_thread": False}, poolclass=StaticPool
-    )
+    test_engine = create_engine(TEST_DATABASE_URL, connect_args={"check_same_thread": False}, poolclass=StaticPool)
 else:
     test_engine = create_engine(TEST_DATABASE_URL)
 

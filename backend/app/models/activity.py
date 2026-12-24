@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
 class TaskActivity(Base):
     """One entry in a task's history, e.g. 'Ravi moved it from To Do to In Progress'."""
+
     __tablename__ = "task_activities"
 
     id: Mapped[int] = mapped_column(primary_key=True)

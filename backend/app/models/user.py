@@ -14,6 +14,7 @@ if TYPE_CHECKING:  # imported only for type hints, avoids circular imports
 
 class User(TimestampMixin, Base):
     """Anyone who can log in: an admin or an employee."""
+
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -26,9 +27,7 @@ class User(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     # Tasks currently assigned to this user.
-    assigned_tasks: Mapped[list["Task"]] = relationship(
-        back_populates="assignee", foreign_keys="Task.assignee_id"
-    )
+    assigned_tasks: Mapped[list["Task"]] = relationship(back_populates="assignee", foreign_keys="Task.assignee_id")
 
     @property
     def is_admin(self) -> bool:

@@ -3,7 +3,7 @@ Shared pieces used by every model: enums, timestamp columns and an enum column h
 """
 
 import enum
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import DateTime
 from sqlalchemy import Enum as SAEnum
@@ -12,35 +12,39 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 def utcnow() -> datetime:
     """Current time in UTC. All timestamps are stored in UTC to avoid time-zone confusion."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 # ---------------------------------------------------------------------------
 # Enums: the fixed set of allowed values for some columns.
-# Inheriting from `str` lets them be sent and received as plain strings in JSON.
+# StrEnum members are also plain strings, so they go in and out of JSON as text.
 # ---------------------------------------------------------------------------
-class UserRole(str, enum.Enum):
+class UserRole(enum.StrEnum):
     """What a user is allowed to do."""
-    ADMIN = "admin"        # manages projects, tasks and employees
+
+    ADMIN = "admin"  # manages projects, tasks and employees
     EMPLOYEE = "employee"  # works on tasks assigned to them
 
 
-class ProjectStatus(str, enum.Enum):
+class ProjectStatus(enum.StrEnum):
     """Where a project stands overall."""
+
     ACTIVE = "active"
     ON_HOLD = "on_hold"
     COMPLETED = "completed"
 
 
-class TaskStatus(str, enum.Enum):
+class TaskStatus(enum.StrEnum):
     """The three stages a task moves through."""
+
     TODO = "todo"
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
 
 
-class TaskPriority(str, enum.Enum):
+class TaskPriority(enum.StrEnum):
     """How urgent a task is."""
+
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"

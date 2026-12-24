@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 
 from app.models import Project, ProjectStatus, Task, TaskActivity, TaskPriority, TaskStatus, User, UserRole
 from app.models.base import utcnow
-from app.services import UserService
 from app.schemas.user import UserCreate
+from app.services import UserService
 
 logger = logging.getLogger("taskflow.seed")
 
@@ -94,16 +94,19 @@ def seed_demo_data(db: Session) -> None:
         )
         db.add(task)
         db.flush()
-        db.add(TaskActivity(task_id=task.id, actor_id=admin.id if admin else None,
-                            action="created", message="Created by demo data"))
+        db.add(
+            TaskActivity(
+                task_id=task.id, actor_id=admin.id if admin else None, action="created", message="Created by demo data"
+            )
+        )
 
     db.commit()
     logger.info("Demo data loaded: %d employees, %d projects, %d tasks", len(employees), len(projects), len(TASKS))
 
 
 if __name__ == "__main__":
-    from app.main import prepare_database
     from app.core.database import SessionLocal
+    from app.main import prepare_database
 
     prepare_database()
     with SessionLocal() as session:

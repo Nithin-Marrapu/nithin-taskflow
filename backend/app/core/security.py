@@ -6,7 +6,7 @@ Security helpers: password hashing and JWT access tokens.
   the `Authorization: Bearer <token>` header to prove who they are.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import bcrypt
 import jwt
@@ -33,7 +33,7 @@ def create_access_token(user_id: int, role: str) -> str:
     It is signed with the secret key, so it cannot be changed without detection.
     """
     settings = get_settings()
-    expires_at = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expire_minutes)
+    expires_at = datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes)
     payload = {"sub": str(user_id), "role": role, "exp": expires_at}
     return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
 
