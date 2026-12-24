@@ -1,6 +1,6 @@
 # TaskFlow — Project & Task Management
 
-![CI](https://github.com/Nithin-Marrapu/taskflow/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Nithin-Marrapu/nithin-taskflow/actions/workflows/ci.yml/badge.svg)
 ![Tests](https://img.shields.io/badge/tests-84%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-96%25-brightgreen)
 ![Code style](https://img.shields.io/badge/code%20style-ruff-261230)
