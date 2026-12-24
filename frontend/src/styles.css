@@ -363,3 +363,35 @@ input, select, textarea, button { font: inherit; color: inherit; }
 /* Panel label in light gold so it stays readable on the green and red sidebars */
 .panel-tag { color: #f3d58a; }
 .theme-admin .nav-link, .theme-employee .nav-link { color: #f4efe6; }
+
+/* =========================================================================
+   Kanban board (employee "My Board")
+   ========================================================================= */
+.board { display: grid; grid-template-columns: repeat(3, minmax(240px, 1fr)); gap: 16px; align-items: start; }
+.board-column {
+  background: #f1ece4; border-radius: var(--radius); border: 2px dashed transparent;
+  min-height: 420px; display: flex; flex-direction: column; transition: border-color 0.15s, background 0.15s;
+}
+.board-column-over { border-color: var(--primary); background: var(--primary-soft); }
+.board-column-header {
+  display: flex; justify-content: space-between; align-items: center; padding: 12px 14px;
+  font-weight: 700; border-bottom: 3px solid var(--border); border-radius: var(--radius) var(--radius) 0 0;
+}
+.column-todo .board-column-header { border-bottom-color: #a8a29e; }
+.column-in_progress .board-column-header { border-bottom-color: var(--blue); }
+.column-completed .board-column-header { border-bottom-color: var(--green); }
+.board-column-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.board-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+  box-shadow: var(--shadow); cursor: grab; display: flex; flex-direction: column; gap: 6px;
+}
+.board-card:hover { border-color: var(--primary); }
+.board-card:active { cursor: grabbing; }
+.board-card-overdue { box-shadow: inset 3px 0 0 var(--red), var(--shadow); }
+.board-card-title { font-weight: 600; }
+.board-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.board-empty {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 24px; text-align: center;
+  color: var(--muted); font-size: 13px;
+}
+@media (max-width: 860px) { .board { grid-template-columns: 1fr; } }

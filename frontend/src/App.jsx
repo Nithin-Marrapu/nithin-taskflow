@@ -3,7 +3,7 @@
  *
  *   /login                     everyone
  *   /admin/...                 admins only    (dashboard, projects, tasks, employees)
- *   /employee/...              employees only (dashboard, my projects, my tasks)
+ *   /employee/...              employees only (dashboard, board, my projects, my tasks)
  *
  * If an employee types an /admin URL (or an admin types an /employee URL),
  * they see an "Access denied" page instead. This is only the visible layer:
@@ -14,6 +14,7 @@ import { Link, Navigate, Route, Routes } from "react-router-dom";
 
 import Layout from "./components/Layout.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
+import BoardPage from "./pages/BoardPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import EmployeesPage from "./pages/EmployeesPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
@@ -74,6 +75,7 @@ export default function App() {
       <Route path="/employee" element={<RequireRole role="employee"><Layout /></RequireRole>}>
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="board" element={<BoardPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectDetailPage />} />
         <Route path="tasks" element={<TasksPage />} />

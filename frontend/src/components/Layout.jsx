@@ -3,8 +3,8 @@
  *
  * Each panel has its own links and its own colour, so it's always obvious
  * which panel you're in:
- *   Admin panel    (indigo)  → Dashboard, Projects, All Tasks, Employees
- *   Employee panel (teal)    → Dashboard, My Projects, My Tasks
+ *   Admin panel              → Dashboard, Projects, All Tasks, Employees
+ *   Employee panel           → Dashboard, My Board, My Projects, My Tasks
  */
 import { NavLink, Outlet } from "react-router-dom";
 
@@ -20,6 +20,7 @@ const ADMIN_LINKS = [
 
 const EMPLOYEE_LINKS = [
   { path: "dashboard", label: "My Dashboard", icon: "▦" },
+  { path: "board", label: "My Board", icon: "▥" },
   { path: "projects", label: "My Projects", icon: "▤" },
   { path: "tasks", label: "My Tasks", icon: "✓" },
 ];
