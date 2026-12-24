@@ -1,0 +1,49 @@
+/** Small display helpers shared across pages. */
+
+export const STATUS_OPTIONS = [
+  { value: "todo", label: "To Do" },
+  { value: "in_progress", label: "In Progress" },
+  { value: "completed", label: "Completed" },
+];
+
+export const PRIORITY_OPTIONS = [
+  { value: "high", label: "High" },
+  { value: "medium", label: "Medium" },
+  { value: "low", label: "Low" },
+];
+
+export const PROJECT_STATUS_OPTIONS = [
+  { value: "active", label: "Active" },
+  { value: "on_hold", label: "On Hold" },
+  { value: "completed", label: "Completed" },
+];
+
+/** Find the readable label for a value, e.g. "in_progress" → "In Progress". */
+export function labelFor(options, value) {
+  return options.find((option) => option.value === value)?.label ?? value;
+}
+
+/** "2026-12-31" → "31 Dec 2026". Empty dates show as a dash. */
+export function formatDate(value) {
+  if (!value) return "—";
+  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+/** Date and time, for the activity history. */
+export function formatDateTime(value) {
+  if (!value) return "—";
+  // The API sends UTC; add "Z" if missing so the browser converts it to local time.
+  const date = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`);
+  return date.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+/** First letters of a name, for avatar circles: "Ravi Kumar" → "RK". */
+export function initials(name = "") {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+}

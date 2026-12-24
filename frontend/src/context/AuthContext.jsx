@@ -1,0 +1,58 @@
+/**
+ * Keeps track of who is logged in, for the whole app.
+ *
+ * Any component can call `useAuth()` to get:
+ *   user     → the logged-in user (or null)
+ *   isAdmin  → true for admins, used to show the admin panel
+ *   login()  → log in with email + password
+ *   logout() → forget the token and go back to the login page
+ */
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+
+import { authApi } from "../api/index.js";
+import { tokenStore } from "../api/client.js";
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [checking, setChecking] = useState(true); // true while we check a saved token on page load
+
+  const logout = useCallback(() => {
+    tokenStore.clear();
+    setUser(null);
+  }, []);
+
+  // On page load: if a token was saved, ask the API who it belongs to.
+  useEffect(() => {
+    if (!tokenStore.get()) {
+      setChecking(false);
+      return;
+    }
+    authApi
+      .me()
+      .then(setUser)
+      .catch(logout)
+      .finally(() => setChecking(false));
+  }, [logout]);
+
+  // The API client fires this event when the token expires.
+  useEffect(() => {
+    window.addEventListener("taskflow:logout", logout);
+    return () => window.removeEventListener("taskflow:logout", logout);
+  }, [logout]);
+
+  const login = async (email, password) => {
+    const result = await authApi.login(email, password);
+    tokenStore.set(result.access_token);
+    setUser(result.user);
+    return result.user;
+  };
+
+  const value = { user, isAdmin: user?.role === "admin", checking, login, logout };
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  return useContext(AuthContext);
+}
