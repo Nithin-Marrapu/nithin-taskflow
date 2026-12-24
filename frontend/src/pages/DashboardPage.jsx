@@ -1,0 +1,111 @@
+/**
+ * Dashboard: totals, task status breakdown and workload per employee.
+ * Admins see the whole company; employees see their own numbers.
+ */
+import { useEffect, useState } from "react";
+
+import { dashboardApi } from "../api/index.js";
+import { ErrorBox } from "../components/ui.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
+
+/** One number card at the top of the dashboard. */
+function StatCard({ label, value, tone = "" }) {
+  return (
+    <div className={`stat-card ${tone}`}>
+      <div className="stat-value">{value}</div>
+      <div className="stat-label">{label}</div>
+    </div>
+  );
+}
+
+/** A single bar split into To Do / In Progress / Completed segments. */
+function StackedBar({ todo, inProgress, completed }) {
+  const total = todo + inProgress + completed;
+  if (total === 0) return <div className="stack-bar empty" />;
+  const width = (count) => `${(count * 100) / total}%`;
+  return (
+    <div className="stack-bar">
+      <div className="seg seg-completed" style={{ width: width(completed) }} title={`Completed: ${completed}`} />
+      <div className="seg seg-in_progress" style={{ width: width(inProgress) }} title={`In progress: ${inProgress}`} />
+      <div className="seg seg-todo" style={{ width: width(todo) }} title={`To do: ${todo}`} />
+    </div>
+  );
+}
+
+function Legend() {
+  return (
+    <div className="legend">
+      <span><i className="dot seg-completed" /> Completed</span>
+      <span><i className="dot seg-in_progress" /> In progress</span>
+      <span><i className="dot seg-todo" /> To do</span>
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  const { user, isAdmin } = useAuth();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    dashboardApi.summary().then(setData).catch((err) => setError(err.message));
+  }, []);
+
+  if (error) return <ErrorBox message={error} />;
+  if (!data) return <div className="page-loading">Loading dashboard…</div>;
+
+  // The widest workload bar = the busiest employee, so bars are comparable.
+  const maxLoad = Math.max(1, ...data.tasks_by_employee.map((row) => row.total));
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1>{isAdmin ? "Team dashboard" : `Hi, ${user.full_name.split(" ")[0]}`}</h1>
+          <p className="muted">{isAdmin ? "How work is going across all projects." : "Your work at a glance."}</p>
+        </div>
+      </div>
+
+      <div className="stat-grid">
+        <StatCard label={isAdmin ? "Projects" : "My projects"} value={data.total_projects} />
+        <StatCard label={isAdmin ? "Total tasks" : "My tasks"} value={data.total_tasks} />
+        <StatCard label="Completed" value={data.completed_tasks} tone="tone-green" />
+        <StatCard label="In progress" value={data.in_progress_tasks} tone="tone-blue" />
+        <StatCard label="Pending (to do)" value={data.todo_tasks} tone="tone-amber" />
+        <StatCard label="Overdue" value={data.overdue_tasks} tone={data.overdue_tasks ? "tone-red" : ""} />
+      </div>
+
+      <div className="grid-2">
+        <section className="card">
+          <h2>Task status</h2>
+          <div className="completion">
+            <span className="completion-value">{data.completion_rate}%</span>
+            <span className="muted">of tasks completed</span>
+          </div>
+          <StackedBar todo={data.todo_tasks} inProgress={data.in_progress_tasks} completed={data.completed_tasks} />
+          <Legend />
+        </section>
+
+        <section className="card">
+          <h2>{isAdmin ? "Tasks by employee" : "My workload"}</h2>
+          {data.tasks_by_employee.length === 0 ? (
+            <p className="muted">No employees yet.</p>
+          ) : (
+            <div className="workload">
+              {data.tasks_by_employee.map((row) => (
+                <div key={row.user_id ?? "unassigned"} className="workload-row">
+                  <div className="workload-name">{row.full_name}</div>
+                  <div className="workload-bar" style={{ width: `${(row.total * 100) / maxLoad}%` }}>
+                    <StackedBar todo={row.todo} inProgress={row.in_progress} completed={row.completed} />
+                  </div>
+                  <div className="workload-count">{row.total}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          <Legend />
+        </section>
+      </div>
+    </div>
+  );
+}
