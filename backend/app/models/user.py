@@ -13,6 +13,7 @@ if TYPE_CHECKING:  # imported only for type hints, avoids circular imports
 
 
 class User(TimestampMixin, Base):
+    """Anyone who can log in: an admin or an employee."""
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -31,7 +32,9 @@ class User(TimestampMixin, Base):
 
     @property
     def is_admin(self) -> bool:
+        """True if this user has the admin role."""
         return self.role == UserRole.ADMIN
 
     def __repr__(self) -> str:
+        """Short text shown when printing a user while debugging."""
         return f"<User id={self.id} email={self.email} role={self.role.value}>"

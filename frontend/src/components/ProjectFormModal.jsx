@@ -5,6 +5,7 @@ import { projectsApi } from "../api/index.js";
 import { PROJECT_STATUS_OPTIONS } from "../utils/format.js";
 import { ErrorBox, Modal } from "./ui.jsx";
 
+// The dialog with the project form.
 export default function ProjectFormModal({ project, onClose, onSaved }) {
   const editing = Boolean(project);
   const [form, setForm] = useState({
@@ -16,8 +17,10 @@ export default function ProjectFormModal({ project, onClose, onSaved }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  // Returns a change handler for one form field, e.g. update("name").
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value });
 
+  // Save the project: create a new one or update the existing one.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setSaving(true);

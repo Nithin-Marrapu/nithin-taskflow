@@ -20,23 +20,27 @@ def utcnow() -> datetime:
 # Inheriting from `str` lets them be sent and received as plain strings in JSON.
 # ---------------------------------------------------------------------------
 class UserRole(str, enum.Enum):
+    """What a user is allowed to do."""
     ADMIN = "admin"        # manages projects, tasks and employees
     EMPLOYEE = "employee"  # works on tasks assigned to them
 
 
 class ProjectStatus(str, enum.Enum):
+    """Where a project stands overall."""
     ACTIVE = "active"
     ON_HOLD = "on_hold"
     COMPLETED = "completed"
 
 
 class TaskStatus(str, enum.Enum):
+    """The three stages a task moves through."""
     TODO = "todo"
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
 
 
 class TaskPriority(str, enum.Enum):
+    """How urgent a task is."""
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"

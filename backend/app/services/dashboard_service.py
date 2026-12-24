@@ -10,6 +10,7 @@ from app.services.base import BaseService
 
 
 class DashboardService(BaseService):
+    """Builds the numbers shown on the dashboard."""
 
     def summary(self, viewer: User) -> DashboardOut:
         """
@@ -86,6 +87,7 @@ class DashboardService(BaseService):
 
     @staticmethod
     def _row(user_id: int | None, name: str, by_status: dict[TaskStatus, int]) -> EmployeeWorkload:
+        """Turn one person's status counts into an EmployeeWorkload row."""
         todo = by_status.get(TaskStatus.TODO, 0)
         in_progress = by_status.get(TaskStatus.IN_PROGRESS, 0)
         completed = by_status.get(TaskStatus.COMPLETED, 0)

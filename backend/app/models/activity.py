@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
 
 class TaskActivity(Base):
+    """One entry in a task's history, e.g. 'Ravi moved it from To Do to In Progress'."""
     __tablename__ = "task_activities"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -36,4 +37,5 @@ class TaskActivity(Base):
 
     @property
     def actor_name(self) -> str | None:
+        """Name of the person who made the change (None if they were removed)."""
         return self.actor.full_name if self.actor else None

@@ -10,6 +10,7 @@ from app.services.base import BaseService
 
 
 class UserService(BaseService):
+    """Login, and creating, editing and deactivating people."""
 
     # ----------------------------- Authentication -----------------------------
     def authenticate(self, email: str, password: str) -> tuple[str, User]:
@@ -28,6 +29,7 @@ class UserService(BaseService):
 
     # --------------------------------- Reads ----------------------------------
     def get(self, user_id: int) -> User:
+        """Fetch one user by id, or raise NotFoundError."""
         return self._get_or_404(User, user_id, "User")
 
     def get_by_email(self, email: str) -> User | None:
@@ -96,6 +98,7 @@ class UserService(BaseService):
 
     # -------------------------------- Helpers ---------------------------------
     def _ensure_email_free(self, email: str, ignore_user_id: int | None = None) -> None:
+        """Raise ConflictError if another user already has this email."""
         existing = self.get_by_email(email)
         if existing is not None and existing.id != ignore_user_id:
             raise ConflictError(f"A user with email {email} already exists")

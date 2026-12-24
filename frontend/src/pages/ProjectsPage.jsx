@@ -11,6 +11,7 @@ import { EmptyState, ErrorBox, ProgressBar, ProjectStatusBadge } from "../compon
 import { useAuth } from "../context/AuthContext.jsx";
 import { PROJECT_STATUS_OPTIONS, formatDate } from "../utils/format.js";
 
+// Project cards with search and a status filter.
 export default function ProjectsPage() {
   const { isAdmin } = useAuth();
   const [projects, setProjects] = useState(null);
@@ -19,6 +20,7 @@ export default function ProjectsPage() {
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
 
+  // Fetch projects matching the current search and status filter.
   const loadProjects = useCallback(() => {
     projectsApi
       .list({ search, status })

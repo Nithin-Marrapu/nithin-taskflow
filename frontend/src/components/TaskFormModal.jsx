@@ -8,6 +8,7 @@ import { tasksApi, usersApi } from "../api/index.js";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from "../utils/format.js";
 import { ErrorBox, Modal } from "./ui.jsx";
 
+// The dialog with the task form and the "Assign to" dropdown.
 export default function TaskFormModal({ projectId, task, onClose, onSaved }) {
   const editing = Boolean(task);
   const [employees, setEmployees] = useState([]);
@@ -27,8 +28,10 @@ export default function TaskFormModal({ projectId, task, onClose, onSaved }) {
     usersApi.list({ role: "employee", active_only: true }).then(setEmployees).catch(() => setEmployees([]));
   }, []);
 
+  // Returns a change handler for one form field, e.g. update("title").
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value });
 
+  // Save the task: create it in the project, or update the existing one.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setSaving(true);

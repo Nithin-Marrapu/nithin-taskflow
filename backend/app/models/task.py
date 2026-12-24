@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
 
 class Task(TimestampMixin, Base):
+    """A piece of work inside a project, with status, priority, due date and assignee."""
     __tablename__ = "tasks"
     __table_args__ = (
         # A task must always have a real title (empty strings are refused by the database too).
@@ -55,6 +56,7 @@ class Task(TimestampMixin, Base):
     # ----- Read-only helpers (used by the API responses) -----
     @property
     def project_name(self) -> str:
+        """Name of the project this task belongs to (shown in task lists)."""
         return self.project.name
 
     @property
@@ -67,4 +69,5 @@ class Task(TimestampMixin, Base):
         )
 
     def __repr__(self) -> str:
+        """Short text shown when printing a task while debugging."""
         return f"<Task id={self.id} title={self.title!r} status={self.status.value}>"

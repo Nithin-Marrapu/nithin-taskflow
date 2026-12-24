@@ -24,6 +24,7 @@ def create_user(data: UserCreate, db: DbSession, _admin: AdminUser):
 
 @router.get("/{user_id}", response_model=UserOut)
 def get_user(user_id: int, db: DbSession, _admin: AdminUser):
+    """One person's details."""
     return UserService(db).get(user_id)
 
 

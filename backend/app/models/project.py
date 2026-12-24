@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 
 class Project(TimestampMixin, Base):
+    """A project that groups related tasks."""
     __tablename__ = "projects"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -36,4 +37,5 @@ class Project(TimestampMixin, Base):
     )
 
     def __repr__(self) -> str:
+        """Short text shown when printing a project while debugging."""
         return f"<Project id={self.id} name={self.name!r}>"

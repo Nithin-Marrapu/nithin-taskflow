@@ -27,6 +27,7 @@ function RequireAuth({ children, adminOnly = false }) {
   return children;
 }
 
+// All page routes. Every route except /login sits inside the Layout and needs a login.
 export default function App() {
   return (
     <Routes>

@@ -19,8 +19,10 @@ function EmployeeFormModal({ person, onClose, onSaved }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  // Returns a change handler for one form field, e.g. update("email").
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value });
 
+  // Save the person: create a new account or update the existing one.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setSaving(true);
@@ -76,18 +78,21 @@ function EmployeeFormModal({ person, onClose, onSaved }) {
   );
 }
 
+// Table of everyone, with add, edit and deactivate actions.
 export default function EmployeesPage() {
   const { user: me } = useAuth();
   const [people, setPeople] = useState(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(null); // person being edited, or "new"
 
+  // Fetch all users (admins and employees, active and deactivated).
   const loadPeople = useCallback(() => {
     usersApi.list().then(setPeople).catch((err) => setError(err.message));
   }, []);
 
   useEffect(loadPeople, [loadPeople]);
 
+  // Deactivate an active person, or reactivate a deactivated one.
   const toggleActive = async (person) => {
     const action = person.is_active ? "Deactivate" : "Reactivate";
     if (!window.confirm(`${action} ${person.full_name}?`)) return;

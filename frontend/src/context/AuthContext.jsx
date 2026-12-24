@@ -14,10 +14,12 @@ import { tokenStore } from "../api/client.js";
 
 const AuthContext = createContext(null);
 
+// Wraps the whole app so every page can read the logged-in user.
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true); // true while we check a saved token on page load
 
+  // Forget the token and the user; the router then shows the login page.
   const logout = useCallback(() => {
     tokenStore.clear();
     setUser(null);
@@ -42,6 +44,7 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("taskflow:logout", logout);
   }, [logout]);
 
+  // Log in, save the token for later visits, and remember the user.
   const login = async (email, password) => {
     const result = await authApi.login(email, password);
     tokenStore.set(result.access_token);
@@ -53,6 +56,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// Shortcut for components: const { user, isAdmin } = useAuth();
 export function useAuth() {
   return useContext(AuthContext);
 }

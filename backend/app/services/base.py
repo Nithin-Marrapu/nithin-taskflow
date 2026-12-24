@@ -19,6 +19,7 @@ class BaseService:
     """
 
     def __init__(self, db: Session) -> None:
+        """Keep the database session for this request."""
         self.db = db
 
     def _get_or_404(self, model: type[ModelT], record_id: int, label: str) -> ModelT:

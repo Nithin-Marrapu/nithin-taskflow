@@ -19,6 +19,7 @@ const PAGE_SIZE = 20;
 
 const EMPTY_FILTERS = { search: "", status: "", priority: "", assignee_id: "", sort_by: "created_at", order: "desc" };
 
+// Table of tasks with its own filters, paging and dialogs.
 export default function TaskList({ projectId = null, showProjectColumn = false, onChanged }) {
   const { isAdmin } = useAuth();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -35,6 +36,7 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
     if (isAdmin) usersApi.list({ role: "employee" }).then(setEmployees).catch(() => {});
   }, [isAdmin]);
 
+  // Ask the API for the current page of tasks using the chosen filters.
   const loadTasks = useCallback(() => {
     setLoading(true);
     tasksApi
@@ -53,6 +55,7 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
     return () => clearTimeout(timer);
   }, [loadTasks]);
 
+  // Returns a change handler for one filter, e.g. setFilter("status").
   const setFilter = (field) => (event) => {
     setFilters({ ...filters, [field]: event.target.value });
     setPage(0); // new filters → back to the first page
@@ -64,6 +67,7 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
     onChanged?.();
   };
 
+  // Change a task's status straight from the table row.
   const changeStatus = async (task, status) => {
     try {
       await tasksApi.update(task.id, { status });
@@ -73,6 +77,7 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
     }
   };
 
+  // Delete a task after the user confirms.
   const deleteTask = async (task) => {
     if (!window.confirm(`Delete task "${task.title}"? This cannot be undone.`)) return;
     try {

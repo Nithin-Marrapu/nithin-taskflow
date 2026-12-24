@@ -77,16 +77,19 @@ def make_user(db: Session) -> Callable[..., User]:
 
 @pytest.fixture
 def admin(make_user) -> User:
+    """A logged-out admin user (log in with the admin_headers fixture)."""
     return make_user("Admin", role=UserRole.ADMIN)
 
 
 @pytest.fixture
 def employee(make_user) -> User:
+    """The main employee used in tests."""
     return make_user("Ravi Kumar")
 
 
 @pytest.fixture
 def other_employee(make_user) -> User:
+    """A second employee, to check people can't see each other's tasks."""
     return make_user("Priya Sharma")
 
 
@@ -99,11 +102,13 @@ def login(client: TestClient, user: User) -> dict[str, str]:
 
 @pytest.fixture
 def admin_headers(client, admin) -> dict[str, str]:
+    """Authorization header for the admin."""
     return login(client, admin)
 
 
 @pytest.fixture
 def employee_headers(client, employee) -> dict[str, str]:
+    """Authorization header for the main employee."""
     return login(client, employee)
 
 

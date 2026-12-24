@@ -24,6 +24,7 @@ def list_projects(db: DbSession, user: CurrentUser, search: str | None = None, s
 
 @router.post("", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
 def create_project(data: ProjectCreate, db: DbSession, admin: AdminUser):
+    """Create a project and return it with its (empty) task counts."""
     service = ProjectService(db)
     project = service.create(data, actor=admin)
     return service.get_with_stats(project.id, viewer=admin)
@@ -40,6 +41,7 @@ def get_project(project_id: int, db: DbSession, user: CurrentUser):
 
 @router.patch("/{project_id}", response_model=ProjectOut)
 def update_project(project_id: int, data: ProjectUpdate, db: DbSession, admin: AdminUser):
+    """Change a project's details and return it with fresh task counts."""
     service = ProjectService(db)
     service.update(project_id, data)
     return service.get_with_stats(project_id, viewer=admin)

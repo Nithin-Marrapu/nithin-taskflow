@@ -12,6 +12,7 @@ from app.schemas.user import UserBrief
 
 
 class TaskCreate(ApiModel):
+    """What an admin sends to create a task. Only `title` is required."""
     title: str = Field(min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     status: TaskStatus = TaskStatus.TODO
@@ -40,6 +41,7 @@ class TaskUpdate(ApiModel):
 
 
 class TaskOut(ApiModel):
+    """A task as returned by the API, with the assignee and project name included."""
     id: int
     project_id: int
     project_name: str
@@ -69,12 +71,14 @@ class ActivityOut(ApiModel):
 # Filters for listing tasks
 # ---------------------------------------------------------------------------
 class TaskSortField(str, Enum):
+    """Fields tasks can be sorted by."""
     CREATED_AT = "created_at"
     PRIORITY = "priority"
     DUE_DATE = "due_date"
 
 
 class SortOrder(str, Enum):
+    """Sort direction: ascending (A→Z, oldest first) or descending."""
     ASC = "asc"
     DESC = "desc"
 

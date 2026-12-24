@@ -9,6 +9,7 @@ from app.schemas.common import ApiModel
 
 
 class ProjectCreate(ApiModel):
+    """What an admin sends to create a project. Only `name` is required."""
     name: str = Field(min_length=2, max_length=150)
     description: str | None = Field(default=None, max_length=2000)
     status: ProjectStatus = ProjectStatus.ACTIVE

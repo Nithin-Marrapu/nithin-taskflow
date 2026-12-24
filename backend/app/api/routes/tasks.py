@@ -52,6 +52,7 @@ def list_tasks(db: DbSession, user: CurrentUser, filters: Annotated[TaskFilters,
 
 @router.get("/{task_id}", response_model=TaskOut)
 def get_task(task_id: int, db: DbSession, user: CurrentUser):
+    """One task. Employees get 404 for tasks that aren't theirs."""
     return TaskService(db).get(task_id, viewer=user)
 
 
@@ -66,6 +67,7 @@ def update_task(task_id: int, data: TaskUpdate, db: DbSession, user: CurrentUser
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_task(task_id: int, db: DbSession, admin: AdminUser) -> None:
+    """Delete a task and its history (admin only)."""
     TaskService(db).delete(task_id, actor=admin)
 
 

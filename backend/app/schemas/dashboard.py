@@ -15,6 +15,7 @@ class EmployeeWorkload(ApiModel):
 
 
 class DashboardOut(ApiModel):
+    """Everything the dashboard page shows, in one response."""
     total_projects: int
     total_tasks: int
     todo_tasks: int

@@ -5,6 +5,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { ErrorBox } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
+// Email + password form. Already logged in? Go straight to the dashboard.
 export default function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function LoginPage() {
 
   if (user) return <Navigate to="/dashboard" replace />;
 
+  // Try to log in; show the server's message if it fails.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");

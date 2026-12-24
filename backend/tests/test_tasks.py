@@ -129,6 +129,7 @@ def test_filter_by_status_and_assignee(client, admin_headers, project, make_task
     make_task(project["id"], title="Nobody todo")
 
     def titles(query: str) -> list[str]:
+        """Fetch the project's tasks with a query string and return their titles, sorted."""
         items = client.get(f"/api/projects/{project['id']}/tasks?{query}", headers=admin_headers).json()["items"]
         return sorted(task["title"] for task in items)
 

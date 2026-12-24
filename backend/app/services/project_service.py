@@ -11,9 +11,11 @@ from app.services.base import BaseService
 
 
 class ProjectService(BaseService):
+    """Create, list, update and delete projects, and work out their progress."""
 
     # --------------------------------- Reads ----------------------------------
     def get(self, project_id: int) -> Project:
+        """Fetch one project by id, or raise NotFoundError."""
         return self._get_or_404(Project, project_id, "Project")
 
     def get_with_stats(self, project_id: int, viewer: User) -> ProjectOut:
@@ -50,6 +52,7 @@ class ProjectService(BaseService):
 
     # -------------------------------- Writes ----------------------------------
     def create(self, data: ProjectCreate, actor: User) -> Project:
+        """Create a project. Names must be unique (ignoring upper/lower case)."""
         self._ensure_name_free(data.name)
         project = Project(**data.model_dump(), created_by_id=actor.id)
         self.db.add(project)
@@ -58,6 +61,7 @@ class ProjectService(BaseService):
         return project
 
     def update(self, project_id: int, data: ProjectUpdate) -> Project:
+        """Change a project. Only the fields that were sent are changed."""
         project = self.get(project_id)
         changes = data.model_dump(exclude_unset=True)
         if changes.get("name"):
@@ -79,6 +83,7 @@ class ProjectService(BaseService):
 
     # -------------------------------- Helpers ---------------------------------
     def _ensure_name_free(self, name: str, ignore_project_id: int | None = None) -> None:
+        """Raise ConflictError if another project already uses this name."""
         existing = self.db.scalar(select(Project).where(func.lower(Project.name) == name.lower()))
         if existing is not None and existing.id != ignore_project_id:
             raise ConflictError(f"A project named '{name}' already exists")

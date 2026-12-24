@@ -9,6 +9,7 @@ import { ErrorBox, ProgressBar, ProjectStatusBadge } from "../components/ui.jsx"
 import { useAuth } from "../context/AuthContext.jsx";
 import { formatDate } from "../utils/format.js";
 
+// Reads the project id from the URL (/projects/:projectId).
 export default function ProjectDetailPage() {
   const { projectId } = useParams();
   const { isAdmin } = useAuth();
@@ -17,12 +18,14 @@ export default function ProjectDetailPage() {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
 
+  // Fetch the project with its latest task counts.
   const loadProject = useCallback(() => {
     projectsApi.get(projectId).then(setProject).catch((err) => setError(err.message));
   }, [projectId]);
 
   useEffect(loadProject, [loadProject]);
 
+  // Delete the project (and its tasks) after the user confirms.
   const deleteProject = async () => {
     const warning = project.task_count
       ? `Delete "${project.name}" and its ${project.task_count} task(s)? This cannot be undone.`

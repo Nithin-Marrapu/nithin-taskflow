@@ -22,6 +22,7 @@ function StatCard({ label, value, tone = "" }) {
 function StackedBar({ todo, inProgress, completed }) {
   const total = todo + inProgress + completed;
   if (total === 0) return <div className="stack-bar empty" />;
+  // Each segment's width is its share of the total, as a percentage.
   const width = (count) => `${(count * 100) / total}%`;
   return (
     <div className="stack-bar">
@@ -32,6 +33,7 @@ function StackedBar({ todo, inProgress, completed }) {
   );
 }
 
+// Colour key shown under the bars.
 function Legend() {
   return (
     <div className="legend">
@@ -42,6 +44,7 @@ function Legend() {
   );
 }
 
+// Loads the summary once, then draws the cards and charts.
 export default function DashboardPage() {
   const { user, isAdmin } = useAuth();
   const [data, setData] = useState(null);

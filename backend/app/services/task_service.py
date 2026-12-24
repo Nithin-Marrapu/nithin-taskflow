@@ -33,6 +33,7 @@ STATUS_LABELS = {
 
 
 class TaskService(BaseService):
+    """Create, list, update and delete tasks, applying the permission rules above."""
 
     # --------------------------------- Reads ----------------------------------
     def get(self, task_id: int, viewer: User) -> Task:
@@ -142,12 +143,14 @@ class TaskService(BaseService):
         return task
 
     def delete(self, task_id: int, actor: User) -> None:
+        """Delete a task (and its history). Admin only: checked by the route."""
         task = self.get(task_id, actor)
         self.db.delete(task)
         self.db.commit()
 
     # -------------------------------- Helpers ---------------------------------
     def _ensure_can_view(self, task: Task, viewer: User) -> None:
+        """Employees may only see tasks assigned to them."""
         if not viewer.is_admin and task.assignee_id != viewer.id:
             # 404, not 403: don't reveal that someone else's task exists.
             raise NotFoundError(f"Task {task.id} not found")
@@ -175,6 +178,7 @@ class TaskService(BaseService):
         self._log(task, actor, "status_changed", f"{actor.full_name} moved it from {old_label} to {new_label}")
 
     def _change_assignee(self, task: Task, assignee_id: int | None, actor: User) -> None:
+        """Re-assign (or un-assign) a task and record it in the history."""
         if assignee_id == task.assignee_id:
             return
         assignee = self._resolve_assignee(assignee_id)

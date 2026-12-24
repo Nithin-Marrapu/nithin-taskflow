@@ -50,6 +50,7 @@ export function EmptyState({ title, hint, action }) {
 /** A dialog box over the page. Closes on the ✕ button, the Escape key or a click outside. */
 export function Modal({ title, onClose, children, wide = false }) {
   useEffect(() => {
+    // Close the dialog when Escape is pressed.
     const onKey = (event) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

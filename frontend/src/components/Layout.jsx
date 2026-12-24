@@ -8,6 +8,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { initials } from "../utils/format.js";
 
+// Sidebar + top bar; the current page is drawn where <Outlet /> is.
 export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
 

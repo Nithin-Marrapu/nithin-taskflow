@@ -5,6 +5,7 @@ import { tasksApi } from "../api/index.js";
 import { formatDate, formatDateTime } from "../utils/format.js";
 import { Modal, PriorityBadge, StatusBadge } from "./ui.jsx";
 
+// Shows the task's details and loads its history when opened.
 export default function TaskDetailModal({ task, onClose }) {
   const [activity, setActivity] = useState([]);
 

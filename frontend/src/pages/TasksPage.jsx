@@ -2,6 +2,7 @@
 import TaskList from "../components/TaskList.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
+// Reuses TaskList without a project, so it lists tasks from every project.
 export default function TasksPage() {
   const { isAdmin } = useAuth();
   return (
