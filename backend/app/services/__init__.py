@@ -8,8 +8,9 @@ clear methods such as `TaskService.create(...)` or `DashboardService.summary(...
 """
 
 from app.services.dashboard_service import DashboardService
+from app.services.leaderboard_service import LeaderboardService
 from app.services.project_service import ProjectService
 from app.services.task_service import TaskService
 from app.services.user_service import UserService
 
-__all__ = ["DashboardService", "ProjectService", "TaskService", "UserService"]
+__all__ = ["DashboardService", "LeaderboardService", "ProjectService", "TaskService", "UserService"]

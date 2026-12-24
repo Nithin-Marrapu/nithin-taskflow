@@ -48,6 +48,10 @@ TASKS = [
     (1, "Fix date picker bug", TaskPriority.HIGH, TaskStatus.TODO, 3, -2),  # overdue on purpose
     (2, "Inventory current servers", TaskPriority.MEDIUM, TaskStatus.COMPLETED, 2, -10),
     (2, "Plan VM network layout", TaskPriority.HIGH, TaskStatus.TODO, 2, 25),
+    (0, "Customer signup form", TaskPriority.HIGH, TaskStatus.COMPLETED, 1, 3),
+    (1, "Holiday calendar page", TaskPriority.MEDIUM, TaskStatus.COMPLETED, 0, 4),
+    (0, "Regression test pass", TaskPriority.HIGH, TaskStatus.COMPLETED, 3, 2),
+    (2, "Backup old file server", TaskPriority.LOW, TaskStatus.COMPLETED, 2, 6),
 ]
 
 

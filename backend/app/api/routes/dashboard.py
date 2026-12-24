@@ -1,11 +1,12 @@
-"""Dashboard and health-check endpoints."""
+"""Dashboard, leaderboard and health-check endpoints."""
 
 from fastapi import APIRouter
 from sqlalchemy import text
 
 from app.api.deps import CurrentUser, DbSession
 from app.schemas.dashboard import DashboardOut
-from app.services import DashboardService
+from app.schemas.leaderboard import LeaderboardOut, LeaderboardPeriod
+from app.services import DashboardService, LeaderboardService
 
 router = APIRouter(tags=["Dashboard"])
 
@@ -14,6 +15,15 @@ router = APIRouter(tags=["Dashboard"])
 def dashboard(db: DbSession, user: CurrentUser):
     """Company-wide numbers for admins; personal numbers for employees."""
     return DashboardService(db).summary(viewer=user)
+
+
+@router.get("/leaderboard", response_model=LeaderboardOut)
+def leaderboard(db: DbSession, _user: CurrentUser, period: LeaderboardPeriod = LeaderboardPeriod.MONTH):
+    """
+    Team leaderboard: employees ranked by points for completed tasks.
+    Everyone can see it, so the whole team can follow who's leading.
+    """
+    return LeaderboardService(db).build(period)
 
 
 @router.get("/health", tags=["Health"])
