@@ -5,6 +5,7 @@ python-multipart==0.0.32      # needed for the login form
 
 # Database
 SQLAlchemy==2.1.10
+alembic==1.20.1               # database migrations
 psycopg2-binary==2.9.13       # PostgreSQL driver
 PyMySQL==1.2.4                # MySQL driver
 

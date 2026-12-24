@@ -6,8 +6,9 @@ the FastAPI dependency that gives each request its own database session.
 """
 
 from collections.abc import Generator
+from pathlib import Path
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -57,8 +58,42 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
-def init_db() -> None:
-    """Create any missing tables. Importing the models registers them on `Base`."""
-    from app import models  # noqa: F401  (import needed for its side effect)
+BACKEND_DIR = Path(__file__).resolve().parents[2]  # the folder that holds alembic.ini
 
-    Base.metadata.create_all(bind=engine)
+
+def alembic_config():
+    """Load Alembic's settings (used at start-up and in tests)."""
+    from alembic.config import Config
+
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
+    config.attributes["configure_logger"] = False  # keep the app's own log format
+    return config
+
+
+def run_migrations(target_engine: Engine | None = None) -> None:
+    """
+    Bring the database schema up to date by applying any new migrations.
+
+    Migrations are small, numbered scripts in `migrations/versions/` that
+    change the schema step by step (add a table, add a column...). Alembic
+    records which ones have run, so each runs exactly once on every database.
+
+    A database created before migrations were added already has the tables,
+    so it's only marked as up to date ("stamped") instead of rebuilt.
+    """
+    from alembic import command
+
+    config = alembic_config()
+    with (target_engine or engine).begin() as connection:
+        config.attributes["connection"] = connection
+        tables = inspect(connection).get_table_names()
+        if "users" in tables and "alembic_version" not in tables:
+            command.stamp(config, "head")
+        else:
+            command.upgrade(config, "head")
+
+
+def init_db() -> None:
+    """Prepare the database at start-up: apply any pending migrations."""
+    run_migrations()

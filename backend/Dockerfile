@@ -15,8 +15,10 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# 2. Copy the application code
+# 2. Copy the application code and the database migrations
 COPY app ./app
+COPY alembic.ini .
+COPY migrations ./migrations
 
 # 3. Run as a normal user, not root (basic container security)
 RUN useradd --create-home appuser
