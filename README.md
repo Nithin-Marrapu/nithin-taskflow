@@ -1,5 +1,12 @@
 # TaskFlow — Project & Task Management
 
+![CI](https://github.com/<your-username>/taskflow/actions/workflows/ci.yml/badge.svg)
+![Tests](https://img.shields.io/badge/tests-74%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-96%25-brightgreen)
+![Code style](https://img.shields.io/badge/code%20style-ruff-261230)
+![Python](https://img.shields.io/badge/python-3.12-blue)
+![Databases](https://img.shields.io/badge/db-PostgreSQL%20%7C%20MySQL%20%7C%20SQLite-336791)
+
 A small internal tool for organising projects and tracking the tasks inside them.
 Admins create projects, break them into tasks and **assign each task to an employee**.
 Employees log in to their own panel, see only their work and update its status.
@@ -39,6 +46,9 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | Feature | Why it matters |
 |---|---|
 | **Two fully separate panels with JWT login** | Admin panel at `/admin/...` and Employee panel at `/employee/...`, each with its own menu and colour. An employee who opens an admin URL gets an "Access denied" page, and the API refuses them with 403 even with a valid token |
+| **Kanban board for employees** | "My Board" lets employees drag a task from To Do → In Progress → Completed. The card moves instantly and is saved to the server; if saving fails it moves back |
+| **Database migrations (Alembic)** | Schema changes are versioned scripts applied automatically on start-up, so the database can change safely without losing data |
+| **Code-quality checks** | `ruff` lint and formatting, plus a 90% minimum test coverage (currently 96%), enforced in CI |
 | **Employee management** | Admins add people, edit them, and deactivate them (history is kept, login is blocked) |
 | **Task history (audit trail)** | Every create, assignment and status change is recorded: who, what, when |
 | **Overdue tracking** | Due dates, an overdue flag, an overdue filter and an overdue count on the dashboard |
@@ -46,9 +56,9 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | **Priority filter, due-date sort, pagination** | Lists stay usable as data grows |
 | **Runs on PostgreSQL, MySQL or SQLite** | Same code; only `DATABASE_URL` changes |
 | **Docker** | One command starts database, API and web app |
-| **GitHub Actions CI** | Tests run on SQLite, PostgreSQL and MySQL, plus frontend and Docker builds, on every push |
+| **GitHub Actions CI** | Lint, tests on SQLite, PostgreSQL and MySQL with coverage, frontend build and Docker build on every push |
 | **Auto-deploy to a VM from Git** | Optional `git push` → VM rebuilds and restarts the app ([guide](docs/DEPLOYMENT.md)) |
-| **71 automated tests** | Main flows, edge cases and permission rules |
+| **74 automated tests** | Main flows, edge cases and permission rules |
 
 ---
 
@@ -139,13 +149,22 @@ To run the same tests against PostgreSQL or MySQL:
 TEST_DATABASE_URL=postgresql+psycopg2://user:pass@localhost:5432/taskflow_test pytest
 ```
 
-**What is covered (71 tests):**
+With a coverage report, and the code-quality checks CI runs:
+
+```bash
+pytest --cov                # shows which lines the tests exercise (currently 96%)
+ruff check .                # lint: catches bugs and bad patterns
+ruff format --check .       # formatting: consistent style
+```
+
+**What is covered (74 tests):**
 - **Auth:** login, wrong password, unknown email (same error), deactivated user, missing or bad token
 - **Projects:** CRUD, duplicate names, **a project with no tasks**, progress maths, delete cascades to tasks, employee visibility
 - **Tasks:** create and assign, invalid input (empty title, bad status/priority, past due date, bad date format), assigning to unknown, inactive or admin users, filters, search, sorting (priority in real order, not alphabetical), pagination, overdue logic
 - **Permissions:** every admin endpoint returns 403 for employees; forged, expired and role-tampered JWTs are refused; deactivated users' tokens stop working at once; employees can't edit fields other than status or see other people's tasks
 - **Dashboard:** empty database (no division by zero), counts, per-employee workload, employee-only view
 - **History:** activity log records each change in order
+- **Migrations:** they build every table, match the models exactly (CI fails if a migration is forgotten), and are safe to run twice
 
 A Postman-style manual check is also possible through the Swagger UI at `/docs` (click **Authorize**, log in, try any endpoint).
 
@@ -164,7 +183,10 @@ taskflow/
 │   │   ├── schemas/             # request/response shapes (Pydantic)
 │   │   ├── services/            # business logic, one class per area
 │   │   └── api/                 # HTTP routes + auth dependencies
+│   ├── migrations/              # Alembic database migrations
 │   ├── tests/                   # pytest suite
+│   ├── alembic.ini
+│   ├── pyproject.toml           # ruff and coverage settings
 │   ├── Dockerfile
 │   └── requirements*.txt
 ├── frontend/
@@ -172,7 +194,7 @@ taskflow/
 │   │   ├── api/                 # one function per API endpoint
 │   │   ├── context/             # logged-in user (AuthContext)
 │   │   ├── components/          # layout, task table, forms, badges
-│   │   ├── pages/               # dashboard, projects, tasks, employees, login
+│   │   ├── pages/               # dashboard, board, projects, tasks, employees, login
 │   │   └── styles.css
 │   ├── nginx.conf               # serves the app, forwards /api to the backend
 │   └── Dockerfile
@@ -253,6 +275,24 @@ deleting them. Indexes cover the common filters (project, status, assignee). Ful
 
 ---
 
+### Changing the database (migrations)
+
+Tables are created and updated by **Alembic migrations**, not by hand. On start-up the app applies any
+new migration automatically. To add a column, for example `estimated_hours` on tasks:
+
+```bash
+cd backend
+# 1. Add the column to the model in app/models/task.py
+# 2. Let Alembic write the migration by comparing the models with the database
+alembic revision --autogenerate -m "add estimated hours to tasks"
+# 3. Review the new file in migrations/versions/, then apply it
+alembic upgrade head
+```
+
+`alembic downgrade -1` undoes the last migration. A test checks the models and migrations always match.
+
+---
+
 ## API
 
 Interactive docs are generated automatically: **`/docs`** (Swagger) and **`/redoc`**.
@@ -285,7 +325,7 @@ Full reference with examples: [docs/API.md](docs/API.md).
 
 | Admin | Employee |
 |---|---|
-| ![Projects](docs/screenshots/03-projects.png) | ![Employee dashboard](docs/screenshots/09-employee-dashboard.png) |
+| ![Projects](docs/screenshots/03-projects.png) | ![Employee board](docs/screenshots/12-employee-board.png) |
 | ![Project detail](docs/screenshots/04-project-detail.png) | ![My tasks](docs/screenshots/10-employee-my-tasks.png) |
 | ![Assign task](docs/screenshots/05-assign-task.png) | ![Access denied](docs/screenshots/11-employee-access-denied.png) |
 
@@ -322,5 +362,5 @@ More in [docs/screenshots](docs/screenshots).
 - **Portable schema:** enums are stored as short strings with validation, so the same tables work on
   PostgreSQL, MySQL and SQLite.
 
-**Possible next steps:** database migrations with Alembic, comments on tasks, email notifications for
+**Possible next steps:** comments on tasks, email notifications for
 new assignments, file attachments, and refresh tokens.

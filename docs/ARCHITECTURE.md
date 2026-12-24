@@ -47,6 +47,12 @@ Because services don't know about HTTP, the same rules could be reused by a CLI 
 **Indexes:** `users.email`, `tasks.project_id`, `tasks.status`, `tasks.assignee_id`, and a combined
 `(project_id, status)` index for the project page's most common query.
 
+### Migrations
+The schema is built by Alembic migrations in `backend/migrations/versions/`, applied automatically at
+start-up (`run_migrations()` in `app/core/database.py`). A database created before migrations existed
+is detected and "stamped" as up to date instead of rebuilt. `tests/test_migrations.py` fails if a model
+changes without a matching migration.
+
 ### Why these choices
 - **CASCADE on project → tasks:** a task has no meaning without its project.
 - **SET NULL on assignee:** if a user record is ever removed, their tasks stay and show as unassigned.
@@ -89,8 +95,8 @@ Two separate panels, each under its own URL prefix:
 
 | Panel | URLs | Pages |
 |---|---|---|
-| Admin (indigo) | `/admin/dashboard`, `/admin/projects`, `/admin/projects/:id`, `/admin/tasks`, `/admin/employees` | Everything |
-| Employee (teal) | `/employee/dashboard`, `/employee/projects`, `/employee/projects/:id`, `/employee/tasks` | Own work only |
+| Admin (green) | `/admin/dashboard`, `/admin/projects`, `/admin/projects/:id`, `/admin/tasks`, `/admin/employees` | Everything |
+| Employee (red) | `/employee/dashboard`, `/employee/board`, `/employee/projects`, `/employee/projects/:id`, `/employee/tasks` | Own work only, plus a drag-and-drop Kanban board |
 
 `RequireRole` in `App.jsx` shows an "Access denied" page if the logged-in role doesn't match the panel.
 After login each user is sent to their own panel. This is the visible layer only; the API enforces the same rules.
