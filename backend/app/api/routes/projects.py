@@ -1,0 +1,70 @@
+"""Project endpoints, plus creating and listing the tasks inside a project."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, status
+
+from app.api.deps import AdminUser, CurrentUser, DbSession
+from app.api.routes.tasks import task_filters
+from app.core.exceptions import NotFoundError
+from app.models import ProjectStatus
+from app.schemas.common import Page
+from app.schemas.project import ProjectCreate, ProjectOut, ProjectUpdate
+from app.schemas.task import TaskCreate, TaskFilters, TaskOut
+from app.services import ProjectService, TaskService
+
+router = APIRouter(prefix="/projects", tags=["Projects"])
+
+
+@router.get("", response_model=list[ProjectOut])
+def list_projects(db: DbSession, user: CurrentUser, search: str | None = None, status: ProjectStatus | None = None):
+    """All projects for admins; for employees, only projects that contain their tasks."""
+    return ProjectService(db).list_projects(viewer=user, search=search, status=status)
+
+
+@router.post("", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
+def create_project(data: ProjectCreate, db: DbSession, admin: AdminUser):
+    service = ProjectService(db)
+    project = service.create(data, actor=admin)
+    return service.get_with_stats(project.id, viewer=admin)
+
+
+@router.get("/{project_id}", response_model=ProjectOut)
+def get_project(project_id: int, db: DbSession, user: CurrentUser):
+    """Project details with task counts and progress."""
+    service = ProjectService(db)
+    if not service.can_view(project_id, user):
+        raise NotFoundError(f"Project {project_id} not found")
+    return service.get_with_stats(project_id, viewer=user)
+
+
+@router.patch("/{project_id}", response_model=ProjectOut)
+def update_project(project_id: int, data: ProjectUpdate, db: DbSession, admin: AdminUser):
+    service = ProjectService(db)
+    service.update(project_id, data)
+    return service.get_with_stats(project_id, viewer=admin)
+
+
+@router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_project(project_id: int, db: DbSession, _admin: AdminUser) -> None:
+    """Delete a project and all of its tasks."""
+    ProjectService(db).delete(project_id)
+
+
+# ----------------------------- Tasks inside a project -----------------------------
+@router.get("/{project_id}/tasks", response_model=Page[TaskOut])
+def list_project_tasks(
+    project_id: int, db: DbSession, user: CurrentUser, filters: Annotated[TaskFilters, Depends(task_filters)]
+):
+    """Tasks of one project, with the same filters, search and sorting as `GET /tasks`."""
+    if not ProjectService(db).can_view(project_id, user):
+        raise NotFoundError(f"Project {project_id} not found")
+    filters.project_id = project_id
+    items, total = TaskService(db).list_tasks(filters, viewer=user)
+    return Page(items=items, total=total)
+
+
+@router.post("/{project_id}/tasks", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
+def create_task(project_id: int, data: TaskCreate, db: DbSession, admin: AdminUser):
+    """Create a task in this project and optionally assign it to an employee."""
+    return TaskService(db).create(project_id, data, actor=admin)
