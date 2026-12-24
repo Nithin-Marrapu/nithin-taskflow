@@ -1,0 +1,323 @@
+# TaskFlow — Project & Task Management
+
+A small internal tool for organising projects and tracking the tasks inside them.
+Admins create projects, break them into tasks and **assign each task to an employee**.
+Employees log in to their own panel, see only their work and update its status.
+
+![Admin dashboard](docs/screenshots/02-admin-dashboard.png)
+
+---
+
+## Contents
+1. [Features](#features)
+2. [Tech stack and why](#tech-stack-and-why)
+3. [Quick start with Docker](#quick-start-with-docker)
+4. [Local development](#local-development)
+5. [Running the tests](#running-the-tests)
+6. [Project structure](#project-structure)
+7. [Database design](#database-design)
+8. [API](#api)
+9. [Screenshots](#screenshots)
+10. [Deployment, Git and CI](#deployment-git-and-ci)
+11. [Design decisions](#design-decisions)
+
+More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md) · [Deploying to a VM](docs/DEPLOYMENT.md)
+
+---
+
+## Features
+
+### Required by the brief
+| Area | What you can do |
+|---|---|
+| **Projects** | Create, list, open (details + tasks), update and delete projects |
+| **Tasks** | Create tasks in a project, assign them to an employee, edit them, move them between **Todo → In Progress → Completed** |
+| **Search & filters** | Filter by status or employee, search title/description, sort by creation date or priority |
+| **Dashboard** | Total projects and tasks; completed, in-progress and pending counts; how tasks are spread across employees |
+
+### Extra mile
+| Feature | Why it matters |
+|---|---|
+| **Login with two roles: Admin panel and Employee panel** | Admins manage everything; employees see only their own tasks and can only change status |
+| **Employee management** | Admins add people, edit them, and deactivate them (history is kept, login is blocked) |
+| **Task history (audit trail)** | Every create, assignment and status change is recorded: who, what, when |
+| **Overdue tracking** | Due dates, an overdue flag, an overdue filter and an overdue count on the dashboard |
+| **Project progress** | Each project shows task counts and a % complete bar |
+| **Priority filter, due-date sort, pagination** | Lists stay usable as data grows |
+| **Runs on PostgreSQL, MySQL or SQLite** | Same code; only `DATABASE_URL` changes |
+| **Docker** | One command starts database, API and web app |
+| **GitHub Actions CI** | Tests run on SQLite, PostgreSQL and MySQL, plus frontend and Docker builds, on every push |
+| **Auto-deploy to a VM from Git** | Optional `git push` → VM rebuilds and restarts the app ([guide](docs/DEPLOYMENT.md)) |
+| **56 automated tests** | Main flows, edge cases and permission rules |
+
+---
+
+## Tech stack and why
+
+| Area | Choice | Why |
+|---|---|---|
+| Language | **Python 3.12** | Preferred in the brief; readable and quick to build with |
+| Backend | **FastAPI** | Validates input with type hints and generates interactive API docs automatically |
+| ORM | **SQLAlchemy 2** | Clear models and relationships; one codebase works on PostgreSQL, MySQL and SQLite |
+| Validation | **Pydantic 2** | Rejects bad input (empty titles, invalid statuses, past due dates) before it reaches the database |
+| Database | **PostgreSQL 16** (MySQL 8 supported) | Reliable, strict constraints, standard in production |
+| Auth | **JWT + bcrypt** | Stateless login tokens; passwords stored only as salted hashes |
+| Frontend | **React 18 + Vite** | Component-based UI, fast dev server, small production build |
+| Testing | **Pytest** | Simple tests with fixtures; a fresh database for every test |
+| Delivery | **Docker Compose, nginx, GitHub Actions** | Same setup on a laptop, in CI and on a VM |
+
+---
+
+## Quick start with Docker
+
+Needs only Docker and Docker Compose.
+
+```bash
+git clone <your-repo-url> taskflow
+cd taskflow
+cp .env.example .env          # then edit the passwords and JWT secret
+docker compose up -d --build
+```
+
+Open **http://localhost**. API docs are at **http://localhost/docs**.
+
+| Account | Email | Password |
+|---|---|---|
+| Admin | `admin@company.com` | `Admin@123` |
+| Employee (demo data) | `ravi@company.com` | `Employee@123` |
+
+The admin comes from `FIRST_ADMIN_*` in `.env`. Demo employees, projects and tasks load when
+`SEED_DEMO_DATA=true` and the database has no projects yet.
+
+**Use MySQL instead of PostgreSQL:**
+
+```bash
+docker compose -f docker-compose.mysql.yml up -d --build
+```
+
+**Stop:** `docker compose down` (data is kept). **Wipe all data:** `docker compose down -v`.
+
+---
+
+## Local development
+
+Run the API and the web app separately, with live reload. No database server needed: SQLite is the default.
+
+**Backend** (terminal 1):
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+SEED_DEMO_DATA=true uvicorn app.main:app --reload
+```
+API: http://localhost:8000 · Docs: http://localhost:8000/docs
+
+**Frontend** (terminal 2):
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Web app: http://localhost:5173 (requests to `/api` are forwarded to port 8000).
+
+To use PostgreSQL locally, set `DATABASE_URL=postgresql+psycopg2://user:pass@localhost:5432/taskflow`.
+
+---
+
+## Running the tests
+
+```bash
+cd backend
+pytest -v
+```
+
+Every test gets a brand-new empty database, so tests never depend on each other.
+To run the same tests against PostgreSQL or MySQL:
+
+```bash
+TEST_DATABASE_URL=postgresql+psycopg2://user:pass@localhost:5432/taskflow_test pytest
+```
+
+**What is covered (56 tests):**
+- **Auth:** login, wrong password, unknown email (same error), deactivated user, missing or bad token
+- **Projects:** CRUD, duplicate names, **a project with no tasks**, progress maths, delete cascades to tasks, employee visibility
+- **Tasks:** create and assign, invalid input (empty title, bad status/priority, past due date, bad date format), assigning to unknown, inactive or admin users, filters, search, sorting (priority in real order, not alphabetical), pagination, overdue logic
+- **Permissions:** employees can't create, edit fields other than status, or see other people's tasks
+- **Dashboard:** empty database (no division by zero), counts, per-employee workload, employee-only view
+- **History:** activity log records each change in order
+
+A Postman-style manual check is also possible through the Swagger UI at `/docs` (click **Authorize**, log in, try any endpoint).
+
+---
+
+## Project structure
+
+```
+taskflow/
+├── backend/
+│   ├── app/
+│   │   ├── main.py              # creates the app, start-up tasks
+│   │   ├── seed.py              # optional demo data
+│   │   ├── core/                # settings, database, security, errors
+│   │   ├── models/              # database tables (SQLAlchemy)
+│   │   ├── schemas/             # request/response shapes (Pydantic)
+│   │   ├── services/            # business logic, one class per area
+│   │   └── api/                 # HTTP routes + auth dependencies
+│   ├── tests/                   # pytest suite
+│   ├── Dockerfile
+│   └── requirements*.txt
+├── frontend/
+│   ├── src/
+│   │   ├── api/                 # one function per API endpoint
+│   │   ├── context/             # logged-in user (AuthContext)
+│   │   ├── components/          # layout, task table, forms, badges
+│   │   ├── pages/               # dashboard, projects, tasks, employees, login
+│   │   └── styles.css
+│   ├── nginx.conf               # serves the app, forwards /api to the backend
+│   └── Dockerfile
+├── docs/                        # architecture, API, deployment, screenshots, openapi.json
+├── deploy/post-receive          # optional Git hook for auto-deploy on a VM
+├── docker-compose.yml           # PostgreSQL stack
+├── docker-compose.mysql.yml     # MySQL stack
+├── .github/workflows/ci.yml     # CI pipeline
+└── Makefile                     # shortcuts: make up, make test, ...
+```
+
+**Request flow in the backend (layers):**
+
+```mermaid
+flowchart LR
+    A[Browser / React] -->|HTTP + JWT| B[Route<br/>api/routes]
+    B -->|validated schema| C[Service<br/>services/]
+    C -->|SQLAlchemy| D[(Database)]
+    B -.->|Depends| E[Auth check<br/>api/deps.py]
+```
+
+Routes only handle HTTP. Services hold the rules (who can do what, what counts as valid).
+Models describe the tables. This split keeps each file small and makes the rules easy to test.
+
+---
+
+## Database design
+
+```mermaid
+erDiagram
+    USERS ||--o{ TASKS : "is assigned"
+    USERS ||--o{ PROJECTS : creates
+    PROJECTS ||--o{ TASKS : contains
+    TASKS ||--o{ TASK_ACTIVITIES : "has history"
+    USERS ||--o{ TASK_ACTIVITIES : performs
+
+    USERS {
+        int id PK
+        string full_name
+        string email UK
+        string hashed_password
+        string role "admin | employee"
+        string job_title
+        bool is_active
+    }
+    PROJECTS {
+        int id PK
+        string name UK
+        text description
+        string status "active | on_hold | completed"
+        date deadline
+        int created_by_id FK
+    }
+    TASKS {
+        int id PK
+        int project_id FK "ON DELETE CASCADE"
+        string title "CHECK not empty"
+        text description
+        string status "todo | in_progress | completed"
+        string priority "low | medium | high"
+        int assignee_id FK "ON DELETE SET NULL"
+        date due_date
+        datetime completed_at
+    }
+    TASK_ACTIVITIES {
+        int id PK
+        int task_id FK "ON DELETE CASCADE"
+        int actor_id FK
+        string action
+        string message
+    }
+```
+
+Key rules enforced by the database itself: unique emails and project names, a task must belong to a
+project, deleting a project deletes its tasks, and removing a user un-assigns their tasks instead of
+deleting them. Indexes cover the common filters (project, status, assignee). Full details in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+## API
+
+Interactive docs are generated automatically: **`/docs`** (Swagger) and **`/redoc`**.
+The OpenAPI file is saved at [docs/openapi.json](docs/openapi.json) and can be imported into Postman.
+
+| Method | Endpoint | Who | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/login` | anyone | Log in, get a JWT |
+| GET | `/api/auth/me` | logged in | Current user |
+| GET / POST | `/api/users` | admin | List / add employees |
+| PATCH / DELETE | `/api/users/{id}` | admin | Edit / deactivate |
+| GET / POST | `/api/projects` | all / admin | List / create projects |
+| GET / PATCH / DELETE | `/api/projects/{id}` | all / admin | View / edit / delete |
+| GET / POST | `/api/projects/{id}/tasks` | all / admin | Project's tasks / create a task |
+| GET | `/api/tasks` | logged in | Search, filter, sort tasks (employees: only theirs) |
+| GET / PATCH / DELETE | `/api/tasks/{id}` | all / all* / admin | View / update / delete (*employees: status only) |
+| GET | `/api/tasks/{id}/activity` | logged in | Task history |
+| GET | `/api/dashboard` | logged in | Summary numbers |
+| GET | `/api/health` | anyone | Health check |
+
+Example: high-priority tasks for employee 3 containing "login", newest first:
+```
+GET /api/tasks?assignee_id=3&priority=high&search=login&sort_by=created_at&order=desc
+```
+Full reference with examples: [docs/API.md](docs/API.md).
+
+---
+
+## Screenshots
+
+| Admin | Employee |
+|---|---|
+| ![Projects](docs/screenshots/03-projects.png) | ![Employee dashboard](docs/screenshots/09-employee-dashboard.png) |
+| ![Project detail](docs/screenshots/04-project-detail.png) | ![My tasks](docs/screenshots/10-employee-my-tasks.png) |
+| ![Assign task](docs/screenshots/05-assign-task.png) | ![Task history](docs/screenshots/07-task-history.png) |
+
+More in [docs/screenshots](docs/screenshots).
+
+---
+
+## Deployment, Git and CI
+
+- **Git:** the history is a series of small commits, each explaining one change.
+- **CI:** `.github/workflows/ci.yml` runs on every push: backend tests on SQLite, PostgreSQL and MySQL,
+  the frontend build, and the Docker image build.
+- **VM hosting:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers installing Docker on an Ubuntu VM,
+  cloning from GitHub or a local Git server, and optional auto-deploy on `git push`.
+
+---
+
+## Design decisions
+
+- **Layered backend (routes → services → models):** each layer has one job, so code is easy to find,
+  change and test. Business errors (`NotFoundError`, `PermissionDeniedError`) are raised in services and
+  turned into HTTP responses in one place.
+- **OOP where it helps:** one service class per area sharing a `BaseService`, a `TimestampMixin` for
+  `created_at`/`updated_at`, and a small exception hierarchy. No extra layers beyond that.
+- **Permissions in the service layer, not the UI:** hiding a button isn't security. The API itself
+  refuses employees editing anything but status, and returns 404 (not 403) for other people's tasks so
+  it doesn't reveal they exist.
+- **Deactivate, don't delete, people:** task history and reports stay correct after someone leaves.
+- **Database does the heavy lifting:** filters, search, sorting and counts run in SQL with grouped
+  queries, avoiding the "one query per row" (N+1) problem.
+- **Portable schema:** enums are stored as short strings with validation, so the same tables work on
+  PostgreSQL, MySQL and SQLite.
+
+**Possible next steps:** database migrations with Alembic, comments on tasks, email notifications for
+new assignments, file attachments, and refresh tokens.

@@ -1,0 +1,39 @@
+#!/bin/bash
+# ---------------------------------------------------------------
+# Git hook: runs on the VM every time someone pushes to it.
+# It checks out the latest "main" into the app folder and
+# rebuilds/restarts the containers. Data in the database volume is kept.
+#
+# Install (on the VM):
+#   cp deploy/post-receive ~/taskflow.git/hooks/post-receive
+#   chmod +x ~/taskflow.git/hooks/post-receive
+# ---------------------------------------------------------------
+
+set -euo pipefail   # stop on the first error
+
+APP_DIR="$HOME/taskflow"        # where the running app lives
+REPO_DIR="$HOME/taskflow.git"   # this bare repository
+BRANCH="main"                   # only deploy pushes to this branch
+
+# Git passes "<old-commit> <new-commit> <branch-ref>" for each pushed branch.
+while read -r _old_rev new_rev ref; do
+  if [ "$ref" != "refs/heads/$BRANCH" ]; then
+    echo "Pushed $ref: not $BRANCH, skipping deploy."
+    continue
+  fi
+
+  echo "==> Deploying commit ${new_rev:0:7} to $APP_DIR"
+  mkdir -p "$APP_DIR"
+  git --work-tree="$APP_DIR" --git-dir="$REPO_DIR" checkout -f "$BRANCH"
+
+  cd "$APP_DIR"
+  if [ ! -f .env ]; then
+    echo "==> No .env found: creating one from .env.example (edit it with real passwords!)"
+    cp .env.example .env
+  fi
+
+  echo "==> Rebuilding and restarting containers"
+  docker compose up -d --build
+
+  echo "==> Done. App running at http://$(hostname -I | awk '{print $1}')"
+done
