@@ -117,5 +117,24 @@ Response: `{"items": [...], "total": 134}`.
 ```
 Admins get company-wide numbers; employees get their own.
 
+### Leaderboard
+`GET /leaderboard?period=month` (`week`, `month` or `all`; default `month`). Visible to everyone.
+
+Scoring: completed high = 3, medium = 2, low = 1, plus +1 when finished on or before the due date.
+Ties share a rank. Badges: `top_performer`, `always_on_time` (every dated task on time, 2+), `high_priority_hero` (2+ high-priority tasks).
+
+```json
+{
+  "period": "month",
+  "points_per_priority": {"high": 3, "medium": 2, "low": 1},
+  "on_time_bonus": 1,
+  "entries": [
+    {"rank": 1, "user_id": 3, "full_name": "Priya Sharma", "points": 7, "completed": 2,
+     "on_time": 1, "on_time_rate": 50, "high_priority_completed": 2,
+     "badges": ["top_performer", "high_priority_hero"]}
+  ]
+}
+```
+
 ### Health
 `GET /health` → `{"status": "ok", "database": "connected"}` (used by Docker health checks).

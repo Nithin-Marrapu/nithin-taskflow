@@ -195,6 +195,7 @@
           "Users"
         ],
         "summary": "Get User",
+        "description": "One person's details.",
         "operationId": "get_user_api_users__user_id__get",
         "security": [
           {
@@ -417,6 +418,7 @@
           "Projects"
         ],
         "summary": "Create Project",
+        "description": "Create a project and return it with its (empty) task counts.",
         "operationId": "create_project_api_projects_post",
         "security": [
           {
@@ -509,6 +511,7 @@
           "Projects"
         ],
         "summary": "Update Project",
+        "description": "Change a project's details and return it with fresh task counts.",
         "operationId": "update_project_api_projects__project_id__patch",
         "security": [
           {
@@ -1011,6 +1014,7 @@
           "Tasks"
         ],
         "summary": "Get Task",
+        "description": "One task. Employees get 404 for tasks that aren't theirs.",
         "operationId": "get_task_api_tasks__task_id__get",
         "security": [
           {
@@ -1112,6 +1116,7 @@
           "Tasks"
         ],
         "summary": "Delete Task",
+        "description": "Delete a task and its history (admin only).",
         "operationId": "delete_task_api_tasks__task_id__delete",
         "security": [
           {
@@ -1223,6 +1228,54 @@
             "OAuth2PasswordBearer": []
           }
         ]
+      }
+    },
+    "/api/leaderboard": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Leaderboard",
+        "description": "Team leaderboard: employees ranked by points for completed tasks.\nEveryone can see it, so the whole team can follow who's leading.",
+        "operationId": "leaderboard_api_leaderboard_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LeaderboardPeriod",
+              "default": "month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderboardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/health": {
@@ -1410,7 +1463,8 @@
           "completion_rate",
           "tasks_by_employee"
         ],
-        "title": "DashboardOut"
+        "title": "DashboardOut",
+        "description": "Everything the dashboard page shows, in one response."
       },
       "EmployeeWorkload": {
         "properties": {
@@ -1470,6 +1524,119 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LeaderboardEntry": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "job_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Title"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "on_time": {
+            "type": "integer",
+            "title": "On Time"
+          },
+          "on_time_rate": {
+            "type": "integer",
+            "title": "On Time Rate"
+          },
+          "high_priority_completed": {
+            "type": "integer",
+            "title": "High Priority Completed"
+          },
+          "badges": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Badges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "user_id",
+          "full_name",
+          "job_title",
+          "points",
+          "completed",
+          "on_time",
+          "on_time_rate",
+          "high_priority_completed",
+          "badges"
+        ],
+        "title": "LeaderboardEntry",
+        "description": "One person's row on the leaderboard."
+      },
+      "LeaderboardOut": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/LeaderboardPeriod"
+          },
+          "points_per_priority": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Points Per Priority"
+          },
+          "on_time_bonus": {
+            "type": "integer",
+            "title": "On Time Bonus"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LeaderboardEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "points_per_priority",
+          "on_time_bonus",
+          "entries"
+        ],
+        "title": "LeaderboardOut",
+        "description": "The whole leaderboard for one period, plus the scoring rules shown in the UI."
+      },
+      "LeaderboardPeriod": {
+        "type": "string",
+        "enum": [
+          "week",
+          "month",
+          "all"
+        ],
+        "title": "LeaderboardPeriod",
+        "description": "Which completed tasks count towards the score."
       },
       "Page_TaskOut_": {
         "properties": {
@@ -1533,7 +1700,8 @@
         "required": [
           "name"
         ],
-        "title": "ProjectCreate"
+        "title": "ProjectCreate",
+        "description": "What an admin sends to create a project. Only `name` is required."
       },
       "ProjectOut": {
         "properties": {
@@ -1627,7 +1795,8 @@
           "on_hold",
           "completed"
         ],
-        "title": "ProjectStatus"
+        "title": "ProjectStatus",
+        "description": "Where a project stands overall."
       },
       "ProjectUpdate": {
         "properties": {
@@ -1689,7 +1858,8 @@
           "asc",
           "desc"
         ],
-        "title": "SortOrder"
+        "title": "SortOrder",
+        "description": "Sort direction: ascending (A\u2192Z, oldest first) or descending."
       },
       "TaskCreate": {
         "properties": {
@@ -1748,7 +1918,8 @@
         "required": [
           "title"
         ],
-        "title": "TaskCreate"
+        "title": "TaskCreate",
+        "description": "What an admin sends to create a task. Only `title` is required."
       },
       "TaskOut": {
         "properties": {
@@ -1850,7 +2021,8 @@
           "created_at",
           "updated_at"
         ],
-        "title": "TaskOut"
+        "title": "TaskOut",
+        "description": "A task as returned by the API, with the assignee and project name included."
       },
       "TaskPriority": {
         "type": "string",
@@ -1859,7 +2031,8 @@
           "medium",
           "high"
         ],
-        "title": "TaskPriority"
+        "title": "TaskPriority",
+        "description": "How urgent a task is."
       },
       "TaskSortField": {
         "type": "string",
@@ -1868,7 +2041,8 @@
           "priority",
           "due_date"
         ],
-        "title": "TaskSortField"
+        "title": "TaskSortField",
+        "description": "Fields tasks can be sorted by."
       },
       "TaskStatus": {
         "type": "string",
@@ -1877,7 +2051,8 @@
           "in_progress",
           "completed"
         ],
-        "title": "TaskStatus"
+        "title": "TaskStatus",
+        "description": "The three stages a task moves through."
       },
       "TaskUpdate": {
         "properties": {
@@ -2106,7 +2281,8 @@
           "admin",
           "employee"
         ],
-        "title": "UserRole"
+        "title": "UserRole",
+        "description": "What a user is allowed to do."
       },
       "UserUpdate": {
         "properties": {

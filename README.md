@@ -1,7 +1,7 @@
 # TaskFlow — Project & Task Management
 
 ![CI](https://github.com/<your-username>/taskflow/actions/workflows/ci.yml/badge.svg)
-![Tests](https://img.shields.io/badge/tests-74%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-84%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-96%25-brightgreen)
 ![Code style](https://img.shields.io/badge/code%20style-ruff-261230)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
@@ -46,6 +46,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | Feature | Why it matters |
 |---|---|
 | **Two fully separate panels with JWT login** | Admin panel at `/admin/...` and Employee panel at `/employee/...`, each with its own menu and colour. An employee who opens an admin URL gets an "Access denied" page, and the API refuses them with 403 even with a valid token |
+| **Team leaderboard 🏆** | Points for completed tasks (high 3, medium 2, low 1, +1 if on time), a gold/silver/bronze podium, badges (Top performer, Always on time, High-priority hero), and week/month/all-time views. Both panels can see it |
 | **Kanban board for employees** | "My Board" lets employees drag a task from To Do → In Progress → Completed. The card moves instantly and is saved to the server; if saving fails it moves back |
 | **Database migrations (Alembic)** | Schema changes are versioned scripts applied automatically on start-up, so the database can change safely without losing data |
 | **Code-quality checks** | `ruff` lint and formatting, plus a 90% minimum test coverage (currently 96%), enforced in CI |
@@ -58,7 +59,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | **Docker** | One command starts database, API and web app |
 | **GitHub Actions CI** | Lint, tests on SQLite, PostgreSQL and MySQL with coverage, frontend build and Docker build on every push |
 | **Auto-deploy to a VM from Git** | Optional `git push` → VM rebuilds and restarts the app ([guide](docs/DEPLOYMENT.md)) |
-| **74 automated tests** | Main flows, edge cases and permission rules |
+| **84 automated tests** | Main flows, edge cases and permission rules |
 
 ---
 
@@ -157,13 +158,14 @@ ruff check .                # lint: catches bugs and bad patterns
 ruff format --check .       # formatting: consistent style
 ```
 
-**What is covered (74 tests):**
+**What is covered (84 tests):**
 - **Auth:** login, wrong password, unknown email (same error), deactivated user, missing or bad token
 - **Projects:** CRUD, duplicate names, **a project with no tasks**, progress maths, delete cascades to tasks, employee visibility
 - **Tasks:** create and assign, invalid input (empty title, bad status/priority, past due date, bad date format), assigning to unknown, inactive or admin users, filters, search, sorting (priority in real order, not alphabetical), pagination, overdue logic
 - **Permissions:** every admin endpoint returns 403 for employees; forged, expired and role-tampered JWTs are refused; deactivated users' tokens stop working at once; employees can't edit fields other than status or see other people's tasks
 - **Dashboard:** empty database (no division by zero), counts, per-employee workload, employee-only view
 - **History:** activity log records each change in order
+- **Leaderboard:** points per priority, on-time bonus, late tasks get no bonus, period filter, shared ranks for ties, badges, deactivated users excluded
 - **Migrations:** they build every table, match the models exactly (CI fails if a migration is forgotten), and are safe to run twice
 
 A Postman-style manual check is also possible through the Swagger UI at `/docs` (click **Authorize**, log in, try any endpoint).
@@ -311,6 +313,7 @@ The OpenAPI file is saved at [docs/openapi.json](docs/openapi.json) and can be i
 | GET / PATCH / DELETE | `/api/tasks/{id}` | all / all* / admin | View / update / delete (*employees: status only) |
 | GET | `/api/tasks/{id}/activity` | logged in | Task history |
 | GET | `/api/dashboard` | logged in | Summary numbers |
+| GET | `/api/leaderboard?period=week\|month\|all` | logged in | Ranked points, badges |
 | GET | `/api/health` | anyone | Health check |
 
 Example: high-priority tasks for employee 3 containing "login", newest first:
@@ -328,6 +331,7 @@ Full reference with examples: [docs/API.md](docs/API.md).
 | ![Projects](docs/screenshots/03-projects.png) | ![Employee board](docs/screenshots/12-employee-board.png) |
 | ![Project detail](docs/screenshots/04-project-detail.png) | ![My tasks](docs/screenshots/10-employee-my-tasks.png) |
 | ![Assign task](docs/screenshots/05-assign-task.png) | ![Access denied](docs/screenshots/11-employee-access-denied.png) |
+| ![Leaderboard](docs/screenshots/13-leaderboard.png) | ![Employee dashboard](docs/screenshots/09-employee-dashboard.png) |
 
 More in [docs/screenshots](docs/screenshots).
 
