@@ -4,11 +4,14 @@
  * A project dropdown narrows every number to one project.
  * Includes a weekly created-vs-completed chart, reloads live when tasks change,
  * and can be printed / saved as PDF.
+ * ☀️ Morning brief: today's standup summary. Admins also see the cluster health card.
  */
 import { useCallback, useEffect, useState } from "react";
 
 import { dashboardApi, projectsApi } from "../api/index.js";
 import { WeeklyBarChart } from "../components/Charts.jsx";
+import ClusterHealthCard from "../components/ClusterHealthCard.jsx";
+import { MorningBriefButton } from "../components/MorningBrief.jsx";
 import { ErrorBox } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useLiveEvent } from "../live/LiveUpdates.jsx";
@@ -108,6 +111,7 @@ export default function DashboardPage() {
           <button className="btn no-print" onClick={() => window.print()} title="Print, or choose “Save as PDF” in the print dialog">
             🖨 Print / PDF
           </button>
+          <MorningBriefButton />
         </div>
       </div>
 
@@ -119,6 +123,8 @@ export default function DashboardPage() {
         <StatCard label="Pending (to do)" value={data.todo_tasks} tone="tone-amber" />
         <StatCard label="Overdue" value={data.overdue_tasks} tone={data.overdue_tasks ? "tone-red" : ""} />
       </div>
+
+      {isAdmin && !projectId && <ClusterHealthCard />}
 
       <div className="grid-2">
         <section className="card">

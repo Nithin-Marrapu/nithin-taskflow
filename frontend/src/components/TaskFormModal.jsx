@@ -4,11 +4,13 @@
  *   - Leave it out to create a new task in `projectId`.
  *   - Pass `draft` (from the AI helper) to start with its values filled in.
  *   - Without a `projectId` (e.g. on All Tasks), a Project dropdown is shown.
+ *   - Under "Assign to", Kairo suggests the best people for this title (AssigneeSuggestions).
  */
 import { useEffect, useState } from "react";
 
 import { projectsApi, tasksApi, usersApi } from "../api/index.js";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from "../utils/format.js";
+import AssigneeSuggestions from "./AssigneeSuggestions.jsx";
 import { ErrorBox, Modal } from "./ui.jsx";
 
 // The dialog with the task form and the "Assign to" dropdown.
@@ -107,6 +109,12 @@ export default function TaskFormModal({ projectId, task, draft, onClose, onSaved
             <input type="date" value={form.due_date} onChange={update("due_date")} />
           </label>
         </div>
+        <AssigneeSuggestions
+          title={form.title}
+          projectId={projectId || task?.project_id || form.project_id}
+          selectedId={form.assignee_id}
+          onPick={(userId) => setForm((current) => ({ ...current, assignee_id: userId }))}
+        />
         <div className="form-row">
           <label className="field">
             <span>Priority</span>

@@ -6,6 +6,7 @@ from app.core.exceptions import AuthenticationError, BusinessRuleError, Conflict
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models import User, UserRole
 from app.schemas.user import UserCreate, UserUpdate
+from app.services.audit_service import record_event
 from app.services.base import BaseService
 
 
@@ -22,9 +23,16 @@ class UserService(BaseService):
         """
         user = self.get_by_email(email)
         if user is None or not verify_password(password, user.hashed_password):
+            # Failed logins are logged (with the email typed) so admins can spot guessing.
+            record_event(self.db, user, "auth.login_failed", f"Failed login for {email}", actor_name=email)
+            self.db.commit()
             raise AuthenticationError("Incorrect email or password")
         if not user.is_active:
+            record_event(self.db, user, "auth.login_blocked", f"{user.full_name} tried to log in (deactivated)")
+            self.db.commit()
             raise AuthenticationError("This account has been deactivated. Contact your admin.")
+        record_event(self.db, user, "auth.login", f"{user.full_name} logged in", "user", user.id)
+        self.db.commit()
         return create_access_token(user.id, user.role.value), user
 
     # --------------------------------- Reads ----------------------------------
@@ -46,7 +54,7 @@ class UserService(BaseService):
         return list(self.db.scalars(query))
 
     # -------------------------------- Writes ----------------------------------
-    def create(self, data: UserCreate) -> User:
+    def create(self, data: UserCreate, actor: User | None = None) -> User:
         """Add a new user. Emails must be unique."""
         self._ensure_email_free(data.email)
         user = User(
@@ -57,6 +65,11 @@ class UserService(BaseService):
             job_title=data.job_title,
         )
         self.db.add(user)
+        self.db.flush()  # gives the user an id for the log
+        who = actor.full_name if actor else "Setup"
+        record_event(
+            self.db, actor, "user.created", f"{who} added {user.full_name} ({user.role.value})", "user", user.id
+        )
         self.db.commit()
         self.db.refresh(user)
         return user
@@ -79,6 +92,17 @@ class UserService(BaseService):
             if field in changes and (changes[field] is not None or field == "job_title"):
                 setattr(user, field, changes[field])
 
+        if changes.get("is_active") is False:
+            record_event(
+                self.db, actor, "user.deactivated", f"{actor.full_name} deactivated {user.full_name}", "user", user.id
+            )
+        elif changes:
+            fields = ", ".join(sorted(f.replace("_", " ") for f in changes if f != "password"))
+            if changes.get("password"):
+                fields = f"{fields}, password" if fields else "password"
+            record_event(
+                self.db, actor, "user.updated", f"{actor.full_name} updated {user.full_name}: {fields}", "user", user.id
+            )
         self.db.commit()
         self.db.refresh(user)
         return user

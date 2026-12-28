@@ -8,9 +8,11 @@ Relationships:
     Task 1 ──< TaskComment  (a discussion thread on each task)
     User 1 ──< Notification (the messages behind the bell)
     InfraAlert >── Task     (a Nutanix alert and the task created for it)
+    AuditEvent >── User     (the company-wide "who did what" log)
 """
 
 from app.models.activity import TaskActivity
+from app.models.audit import AuditEvent
 from app.models.base import ProjectStatus, TaskPriority, TaskStatus, UserRole
 from app.models.comment import TaskComment
 from app.models.infra_alert import AlertSeverity, AlertState, InfraAlert
@@ -21,6 +23,7 @@ from app.models.user import User
 
 __all__ = [
     "AlertSeverity",
+    "AuditEvent",
     "AlertState",
     "InfraAlert",
     "Notification",

@@ -20,6 +20,7 @@ from app.core.realtime import hub
 from app.models import NotificationKind, Task, TaskActivity, TaskPriority, TaskStatus, User, UserRole
 from app.models.base import utcnow
 from app.schemas.task import SortOrder, TaskCreate, TaskFilters, TaskSortField, TaskUpdate
+from app.services.audit_service import record_event
 from app.services.base import BaseService
 from app.services.notification_service import NotificationService, active_admin_ids
 from app.services.project_service import ProjectService
@@ -164,6 +165,7 @@ class TaskService(BaseService):
         """Delete a task (and its history). Admin only: checked by the route."""
         task = self.get(task_id, actor)
         assignee_id = task.assignee_id
+        record_event(self.db, actor, "task.deleted", f'{actor.full_name} deleted task "{task.title}"')
         self.db.delete(task)
         self.db.commit()
         hub.publish([*active_admin_ids(self.db), assignee_id or 0], {"type": "task_changed", "task_id": task_id})
@@ -230,8 +232,12 @@ class TaskService(BaseService):
         hub.publish(audience, {"type": "task_changed", "task_id": task.id})
 
     def _log(self, task: Task, actor: User, action: str, message: str) -> None:
-        """Add one line to the task's history (saved with the same commit)."""
+        """
+        Add one line to the task's history, and the same event to the company-wide
+        audit log with the task's title for context (both saved with the same commit).
+        """
         self.db.add(TaskActivity(task_id=task.id, actor_id=actor.id, action=action, message=message))
+        record_event(self.db, actor, f"task.{action}", f'{message} · "{task.title}"', "task", task.id)
 
     @staticmethod
     def _apply_filters(query, filters: TaskFilters):

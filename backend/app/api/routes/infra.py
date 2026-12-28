@@ -2,6 +2,7 @@
 Nutanix Prism Central integration endpoints.
 
     GET  /api/infra/status                   demo/live, last sync, counts          (admin)
+    GET  /api/infra/health                   clusters, VM totals, open alerts      (admin)
     GET  /api/infra/alerts                   alerts and their tasks                (admin)
     POST /api/infra/sync                     pull alerts now                       (admin)
     POST /api/infra/demo/alert               demo mode: raise a realistic alert    (admin)
@@ -13,7 +14,15 @@ Nutanix Prism Central integration endpoints.
 from fastapi import APIRouter
 
 from app.api.deps import AdminUser, CurrentUser, DbSession
-from app.schemas.infra import InfraAlertOut, InfraStatus, RunbookOut, RunbookRequest, RunbookRunOut, SyncResult
+from app.schemas.infra import (
+    InfraAlertOut,
+    InfraHealthOut,
+    InfraStatus,
+    RunbookOut,
+    RunbookRequest,
+    RunbookRunOut,
+    SyncResult,
+)
 from app.services.infra_service import InfraService
 
 router = APIRouter(prefix="/infra", tags=["Nutanix integration"])
@@ -23,6 +32,12 @@ router = APIRouter(prefix="/infra", tags=["Nutanix integration"])
 def status(db: DbSession, _admin: AdminUser):
     """Is Kairo connected to Prism Central (live) or using sample data (demo)?"""
     return InfraService(db).status()
+
+
+@router.get("/health", response_model=InfraHealthOut)
+def health(db: DbSession, _admin: AdminUser):
+    """The cluster health card: clusters with AOS version, nodes and open alerts, plus VM totals."""
+    return InfraService(db).health()
 
 
 @router.get("/alerts", response_model=list[InfraAlertOut])

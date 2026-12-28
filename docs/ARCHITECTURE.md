@@ -161,3 +161,19 @@ Task details ──► "Run runbook" ──► InfraService.run_runbook() ──
   a worker thread (`asyncio.to_thread`) so the API stays responsive.
 - Credentials only live in `.env`; SSL verification is off by default because Prism usually has a self-signed certificate.
 
+## Activity log, suggestions, morning brief, Teams
+
+- **Audit log** (`models/audit.py`, `services/audit_service.py`): `record_event(db, actor, action, summary)` only adds
+  a row to the session, so it is saved in the same commit as the change. It's called from `TaskService._log` (every task
+  history line), comments, users (including failed logins), projects and the Nutanix sync. The actor's name is copied
+  onto the row, so the log stays readable after people are renamed or removed.
+- **Assignee suggestions** (`services/suggestion_service.py`): plain scoring from data Kairo already has: similar finished
+  task titles (shared keywords), job-title rules (the same `ROUTING` table that routes Nutanix alerts), project
+  experience and current load. No AI, so it is instant and explainable.
+- **Morning brief** (`services/brief_service.py`): rules build every fact; Ollama, if set up, may only rewrite the
+  opening sentence from those facts and is ignored if the answer is empty or rambling.
+- **Cluster health** (`InfraService.health`): `PrismClient.list_clusters()` and `count_vms()` (v4 APIs), cached for
+  60 seconds in memory; each part fails on its own and the card shows what it could read.
+- **Teams** (`integrations/teams.py`): Adaptive Card messages sent in a background thread with an 8-second timeout, so
+  a slow or broken webhook never affects a request. Alert cards are sent after the alert's task is committed.
+

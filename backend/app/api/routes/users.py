@@ -1,11 +1,13 @@
 """Employee management endpoints (admin only)."""
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 
 from app.api.deps import AdminUser, DbSession
 from app.models import UserRole
+from app.schemas.suggestion import AssigneeSuggestion
 from app.schemas.user import UserCreate, UserOut, UserUpdate
 from app.services import UserService
+from app.services.suggestion_service import SuggestionService
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -17,9 +19,20 @@ def list_users(db: DbSession, _admin: AdminUser, role: UserRole | None = None, a
 
 
 @router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def create_user(data: UserCreate, db: DbSession, _admin: AdminUser):
+def create_user(data: UserCreate, db: DbSession, admin: AdminUser):
     """Add an employee (or another admin)."""
-    return UserService(db).create(data)
+    return UserService(db).create(data, actor=admin)
+
+
+@router.get("/suggest-assignee", response_model=list[AssigneeSuggestion])
+def suggest_assignee(
+    db: DbSession,
+    _admin: AdminUser,
+    title: str = Query(..., min_length=3, max_length=200),
+    project_id: int | None = None,
+):
+    """Who should get this task? The top 3 people, best first, with the reasons (similar work, job title, load)."""
+    return SuggestionService(db).suggest_assignees(title, project_id)
 
 
 @router.get("/{user_id}", response_model=UserOut)

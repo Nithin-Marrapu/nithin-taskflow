@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from app.core.exceptions import ConflictError
 from app.models import Project, ProjectStatus, Task, TaskStatus, User
 from app.schemas.project import ProjectCreate, ProjectOut, ProjectUpdate
+from app.services.audit_service import record_event
 from app.services.base import BaseService
 
 
@@ -56,11 +57,20 @@ class ProjectService(BaseService):
         self._ensure_name_free(data.name)
         project = Project(**data.model_dump(), created_by_id=actor.id)
         self.db.add(project)
+        self.db.flush()
+        record_event(
+            self.db,
+            actor,
+            "project.created",
+            f'{actor.full_name} created project "{project.name}"',
+            "project",
+            project.id,
+        )
         self.db.commit()
         self.db.refresh(project)
         return project
 
-    def update(self, project_id: int, data: ProjectUpdate) -> Project:
+    def update(self, project_id: int, data: ProjectUpdate, actor: User | None = None) -> Project:
         """Change a project. Only the fields that were sent are changed."""
         project = self.get(project_id)
         changes = data.model_dump(exclude_unset=True)
@@ -71,13 +81,26 @@ class ProjectService(BaseService):
             if value is None and field in ("name", "status"):
                 continue
             setattr(project, field, value)
+        if changes:
+            who = actor.full_name if actor else "An admin"
+            fields = ", ".join(sorted(f.replace("_", " ") for f in changes))
+            record_event(
+                self.db,
+                actor,
+                "project.updated",
+                f'{who} updated project "{project.name}": {fields}',
+                "project",
+                project.id,
+            )
         self.db.commit()
         self.db.refresh(project)
         return project
 
-    def delete(self, project_id: int) -> None:
+    def delete(self, project_id: int, actor: User | None = None) -> None:
         """Delete a project. Its tasks (and their history) are deleted with it."""
         project = self.get(project_id)
+        who = actor.full_name if actor else "An admin"
+        record_event(self.db, actor, "project.deleted", f'{who} deleted project "{project.name}" and its tasks')
         self.db.delete(project)
         self.db.commit()
 

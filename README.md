@@ -49,6 +49,11 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 |---|---|
 | **Kairo Assistant 🤖** | A chat panel on every page (**✨ Ask Kairo** or Ctrl+K): "What's due this week?", "What should I work on next?", "Summarize Client Portal", "Mark Upgrade AOS as done", "Create a task to verify backups for Karthik, Friday". It answers from real data with clickable task cards, and suggests changes as **Confirm** cards: nothing changes until you click. Uses Ollama's tool calling when available, built-in rules otherwise |
 | **Nutanix integration 🖥️** | Kairo connects to **Prism Central**: every open alert becomes a task, routed to the right engineer by job title (storage/VM → Cloud, host/CVM → Linux, upgrades/LCM → Cloud) and to whoever is least busy, with priority and due date from the severity. When Prism marks the alert resolved, the task closes itself. From any alert task you can **run a Calm/Self-Service runbook** (e.g. `NM_ListandCheck_VM`) and the result is posted as a comment. Admins get a **Nutanix Ops** page; the assistant answers "Any cluster issues today?". Works in **demo mode** with sample data until `PRISM_URL` is set |
+| **Cluster health card 🖥️** | The admin dashboard and Nutanix Ops show every cluster from Prism Central with its AOS version, node count and status (red = a critical alert, orange = other alerts, green = healthy), plus VM totals. Prism is asked at most once a minute, and if one part can't be read the rest still shows |
+| **Morning brief ☀️** | One click writes today's standup: admins get critical alerts, overdue and due-today tasks, what got done in the last 24 hours, who is overloaded or has room, and projects at risk; employees get their own day and what to start next. Copy it, or send it to Teams. Ollama (if set up) only rewrites the opening line from the same facts |
+| **Smart assignee suggestions ✨** | While typing a task title, Kairo suggests the best three people and says why: similar tasks they finished, a matching job title, knowing the project, and how busy they are. One click assigns |
+| **Activity log 🕑** | A company-wide audit trail: every login (and failed login), person, project, task, comment and Nutanix event, saved in the same database commit as the change. Filter by area, person, words and dates; lines about a task open it |
+| **Microsoft Teams 💬** | With `TEAMS_WEBHOOK_URL` set, new Nutanix alerts (warning and worse by default) are posted to a channel as cards with who owns them and an "Open in Kairo" button; the morning brief can be sent there too. Sending happens in the background, so Teams being slow never slows Kairo |
 | **Live updates ⚡** | A WebSocket (`/api/ws`) pushes changes to every open browser: when an admin assigns a task it appears on the employee's board instantly, no refresh. A green "Live" dot shows the connection, which reconnects by itself |
 | **Notifications 🔔** | Bell with unread count: task assigned to you, employee moved a task (for admins), comments, @mentions, due today/tomorrow and overdue reminders. Click one to open its task; "Mark all read" |
 | **Comments with @mentions 💬** | A discussion thread on every task. `@ravi` notifies Ravi (only people who can open the task), and comments appear live for everyone viewing it |
@@ -342,6 +347,12 @@ The OpenAPI file is saved at [docs/openapi.json](docs/openapi.json) and can be i
 | POST | `/api/infra/alerts/{id}/resolve` | admin | Mark an alert resolved (closes its task) |
 | GET | `/api/infra/runbooks` | logged in | Runbooks you can run |
 | POST | `/api/infra/tasks/{id}/runbook` | admin or assignee | Run a runbook for a task; result posted as a comment |
+| GET | `/api/infra/health` | admin | Cluster health card: clusters, AOS version, nodes, VM totals, open alerts |
+| GET | `/api/brief` | logged in | Morning brief (team view for admins, personal for employees) |
+| POST | `/api/brief/teams` | admin | Post the team brief to Teams |
+| GET | `/api/users/suggest-assignee?title=…&project_id=…` | admin | Top 3 people for a task, with reasons |
+| GET | `/api/audit` | admin | Audit log with filters: `category`, `actor_id`, `search`, `date_from`, `date_to` |
+| GET | `/api/teams/status` · POST `/api/teams/test` | admin | Teams connection status / send a test card |
 | POST | `/api/ai/task-draft` | admin | Sentence → filled-in task (not saved) |
 | GET | `/api/ai/projects/{id}/summary` | logged in | Written project status update |
 | WS | `/api/ws?token=<JWT>` | logged in | Live updates (task_changed, comment, notification) |
@@ -368,6 +379,9 @@ Full reference with examples: [docs/API.md](docs/API.md).
 | ![Burndown, AI summary, dark mode](docs/screenshots/18-burndown-ai-summary-dark.png) | ![Calendar](docs/screenshots/19-calendar.png) |
 | ![Nutanix alerts become tasks](docs/screenshots/20-nutanix-ops.png) | ![Run a runbook from a task](docs/screenshots/21-run-runbook.png) |
 | ![Assistant: cluster issues](docs/screenshots/22-assistant-cluster.png) | ![Default look](docs/screenshots/23-default-look.png) |
+| ![Cluster health](docs/screenshots/24-cluster-health.png) | ![Morning brief](docs/screenshots/25-morning-brief.png) |
+| ![Assignee suggestions](docs/screenshots/26-assignee-suggestions.png) | ![Activity log](docs/screenshots/27-activity-log.png) |
+| ![Teams on Nutanix Ops](docs/screenshots/28-teams.png) | |
 
 More in [docs/screenshots](docs/screenshots).
 

@@ -17,6 +17,7 @@ from sqlalchemy.orm import joinedload
 
 from app.core.realtime import hub
 from app.models import NotificationKind, Task, TaskActivity, TaskComment, User
+from app.services.audit_service import record_event
 from app.services.base import BaseService
 from app.services.notification_service import NotificationService, active_admin_ids
 from app.services.task_service import TaskService
@@ -52,6 +53,10 @@ class CommentService(BaseService):
 
         notifier = NotificationService(self.db)
         mentioned = self._mentioned_users(body, task)
+        tagged = f" (mentioned {', '.join(u.full_name for u in mentioned)})" if mentioned else ""
+        record_event(
+            self.db, author, "comment.added", f'{author.full_name} commented on "{task.title}"{tagged}', "task", task.id
+        )
         for user in mentioned:
             if user.id != author.id:
                 notifier.notify(

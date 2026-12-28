@@ -44,14 +44,14 @@ def get_project(project_id: int, db: DbSession, user: CurrentUser):
 def update_project(project_id: int, data: ProjectUpdate, db: DbSession, admin: AdminUser):
     """Change a project's details and return it with fresh task counts."""
     service = ProjectService(db)
-    service.update(project_id, data)
+    service.update(project_id, data, actor=admin)
     return service.get_with_stats(project_id, viewer=admin)
 
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_project(project_id: int, db: DbSession, _admin: AdminUser) -> None:
+def delete_project(project_id: int, db: DbSession, admin: AdminUser) -> None:
     """Delete a project and all of its tasks."""
-    ProjectService(db).delete(project_id)
+    ProjectService(db).delete(project_id, actor=admin)
 
 
 # ----------------------------- Tasks inside a project -----------------------------

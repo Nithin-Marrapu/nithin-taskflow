@@ -64,3 +64,27 @@ class RunbookRunOut(ApiModel):
     ok: bool
     summary: str
     run_id: str | None
+
+
+class ClusterHealthOut(ApiModel):
+    """One cluster on the health card."""
+
+    name: str
+    version: str | None  # AOS version
+    nodes: int | None
+    open_alerts: int  # open alerts in Kairo that mention this cluster
+    critical: int
+    status: str  # "healthy" | "warning" | "critical"
+
+
+class InfraHealthOut(ApiModel):
+    """The cluster health card: clusters, VM totals and open alerts. Parts that fail are left empty."""
+
+    mode: str  # "demo" or "live"
+    clusters: list[ClusterHealthOut]
+    vms_total: int | None
+    vms_on: int | None
+    open_alerts: int
+    critical_alerts: int
+    error: str | None  # what couldn't be read from Prism, if anything
+    checked_at: datetime

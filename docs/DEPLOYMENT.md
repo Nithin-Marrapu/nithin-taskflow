@@ -49,6 +49,16 @@ Open **http://172.16.8.33** from any machine on the network.
 
 If the VM has a firewall: `sudo ufw allow 80/tcp`.
 
+### Post alerts to Microsoft Teams (optional)
+In the Teams channel: **⋯ → Workflows → "Post to a channel when a webhook request is received"** (or add an Incoming
+Webhook), copy the URL, then add to `~/nithin-taskflow/.env` and run `docker compose up -d --build`:
+```
+TEAMS_WEBHOOK_URL=<the URL>
+TEAMS_MIN_SEVERITY=warning
+PUBLIC_URL=http://172.16.8.33
+```
+Check it with **Nutanix Ops → Send test message**.
+
 ### Connect Kairo to Prism Central (optional)
 Add to `~/nithin-taskflow/.env` on the VM, then `docker compose up -d --build`:
 ```

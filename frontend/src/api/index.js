@@ -63,6 +63,8 @@ export const assistantApi = {
 
 export const infraApi = {
   status: () => request("/api/infra/status"),
+  /** Cluster health card: clusters, AOS versions, nodes, VM totals, open alerts. */
+  health: () => request("/api/infra/health"),
   alerts: () => request("/api/infra/alerts"),
   sync: () => request("/api/infra/sync", { method: "POST" }),
   simulateAlert: () => request("/api/infra/demo/alert", { method: "POST" }),
@@ -85,4 +87,24 @@ export const usersApi = {
   create: (data) => request("/api/users", { method: "POST", body: data }),
   update: (id, data) => request(`/api/users/${id}`, { method: "PATCH", body: data }),
   deactivate: (id) => request(`/api/users/${id}`, { method: "DELETE" }),
+  /** Who should get a task with this title? Top 3 with reasons. */
+  suggestAssignee: (title, projectId = "") =>
+    request(`/api/users/suggest-assignee${toQuery({ title, project_id: projectId })}`),
+};
+
+export const auditApi = {
+  /** The audit log, newest first. params: actor_id, category, search, date_from, date_to, limit, offset. */
+  list: (params = {}) => request(`/api/audit${toQuery(params)}`),
+};
+
+export const briefApi = {
+  /** Today's brief: team view for admins, personal for employees. */
+  get: () => request("/api/brief"),
+  /** Post the team brief to the Teams channel (admin). */
+  sendToTeams: () => request("/api/brief/teams", { method: "POST" }),
+};
+
+export const teamsApi = {
+  status: () => request("/api/teams/status"),
+  test: () => request("/api/teams/test", { method: "POST" }),
 };

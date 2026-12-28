@@ -1,11 +1,13 @@
 """
 Talking to Nutanix Prism Central.
 
-Two classes with the same three methods, so the rest of the app doesn't care which one it gets:
+Two classes with the same methods, so the rest of the app doesn't care which one it gets:
 
     list_alerts()                 → open alerts            (Prism v4 monitoring API)
     list_runbooks()               → runbooks you can run   (Self-Service / Calm v3 API)
     run_runbook(id, variables)    → start one, wait briefly for the result
+    list_clusters()               → clusters, AOS version and node count  (v4 cluster management API)
+    count_vms()                   → how many VMs, and how many are on      (v4 VM management API)
 
     PrismClient  the real thing, used when PRISM_URL is set in .env
     DemoPrism    realistic sample data, used when PRISM_URL is empty (demo mode)
@@ -14,6 +16,8 @@ Two classes with the same three methods, so the rest of the app doesn't care whi
 
 Notes for real mode (check these against your Prism Central version):
     - Alerts:   GET  /api/monitoring/v4.0/serviceability/alerts   (path configurable: PRISM_ALERTS_PATH)
+    - Clusters: GET  /api/clustermgmt/v4.0/config/clusters          (path configurable: PRISM_CLUSTERS_PATH)
+    - VMs:      GET  /api/vmm/v4.0/ahv/config/vms?$limit=1          (path configurable: PRISM_VMS_PATH)
     - Runbooks: POST /api/nutanix/v3/runbooks/list
                 POST /api/nutanix/v3/runbooks/{uuid}/execute
                 GET  /api/nutanix/v3/runbooks/runlogs/{runlog_uuid}   (to see if it finished)
@@ -45,6 +49,23 @@ class PrismAlert:
     title: str
     severity: str  # "critical" | "warning" | "info"
     entity: str | None = None  # what it's about: "Cluster NX-PROD", "VM db-01"...
+
+
+@dataclass
+class ClusterInfo:
+    """One cluster registered to Prism Central."""
+
+    name: str
+    version: str | None = None  # AOS version, e.g. "6.10.1"
+    nodes: int | None = None  # number of hosts
+
+
+@dataclass
+class VmCount:
+    """VM totals across every cluster."""
+
+    total: int
+    powered_on: int | None = None  # None when this PC version can't filter by power state
 
 
 @dataclass
@@ -81,6 +102,8 @@ class PrismClient:
         settings = get_settings()
         self.base_url = settings.prism_url.rstrip("/")
         self.alerts_path = settings.prism_alerts_path
+        self.clusters_path = settings.prism_clusters_path
+        self.vms_path = settings.prism_vms_path
         self.timeout = settings.prism_timeout_seconds
         token = base64.b64encode(f"{settings.prism_username}:{settings.prism_password}".encode()).decode()
         self.headers = {
@@ -108,6 +131,48 @@ class PrismClient:
                 )
             )
         return alerts
+
+    # ------------------------------- health --------------------------------
+    def list_clusters(self) -> list[ClusterInfo]:
+        """
+        The clusters Prism Central manages. Prism Central itself is also listed
+        as a "cluster" by the API; it's left out because it doesn't run workloads.
+        """
+        body = self._request("GET", f"{self.clusters_path}?{urlencode({'$limit': 100}, quote_via=quote)}")
+        clusters = []
+        for item in body.get("data") or []:
+            config = item.get("config") or {}
+            if "PRISM_CENTRAL" in (config.get("clusterFunction") or []):
+                continue
+            build = config.get("buildInfo") or {}
+            nodes = (item.get("nodes") or {}).get("numberOfNodes")
+            clusters.append(
+                ClusterInfo(
+                    name=str(item.get("name") or "Cluster")[:100],
+                    version=build.get("version"),
+                    nodes=nodes if isinstance(nodes, int) else None,
+                )
+            )
+        return clusters
+
+    def count_vms(self) -> VmCount:
+        """
+        Total VMs from the list's own count (asks for 1 VM only, so it stays fast).
+        The powered-on count uses a filter some PC versions don't support: then it's None.
+        """
+        total = self._total(self._request("GET", f"{self.vms_path}?{urlencode({'$limit': 1}, quote_via=quote)}"))
+        try:
+            query = urlencode({"$limit": 1, "$filter": "powerState eq Vmm.Ahv.Config.PowerState'ON'"}, quote_via=quote)
+            powered_on = self._total(self._request("GET", f"{self.vms_path}?{query}"))
+        except PrismError:
+            powered_on = None
+        return VmCount(total=total or 0, powered_on=powered_on)
+
+    @staticmethod
+    def _total(body: dict) -> int | None:
+        """The number of matching items, from the answer's metadata."""
+        value = (body.get("metadata") or {}).get("totalAvailableResults")
+        return value if isinstance(value, int) else None
 
     # ------------------------------ runbooks -------------------------------
     def list_runbooks(self) -> list[Runbook]:
@@ -210,6 +275,14 @@ DEMO_RUNBOOKS = [
     Runbook("demo-rb-logs", "Collect log bundle", "Create a Logbay bundle for support", ["cluster"]),
 ]
 
+# Pretend clusters and VM totals for the cluster health card.
+DEMO_CLUSTERS = [
+    ClusterInfo("NX-PROD", "6.10.1", 4),
+    ClusterInfo("NX-DR", "6.10.1", 3),
+    ClusterInfo("NX-DEV", "6.8.1", 3),
+]
+DEMO_VM_COUNT = VmCount(total=148, powered_on=131)
+
 # A small pretend VM inventory for NM_ListandCheck_VM.
 DEMO_VMS = {"web-01": "ON", "web-02": "ON", "db-01": "ON", "app-02": "OFF", "jump-01": "ON", "backup-01": "ON"}
 
@@ -220,6 +293,14 @@ class DemoPrism:
     def list_alerts(self) -> list[PrismAlert]:
         """The starting demo alerts (new ones come from the Simulate button)."""
         return list(DEMO_ALERTS)
+
+    def list_clusters(self) -> list[ClusterInfo]:
+        """The demo clusters."""
+        return list(DEMO_CLUSTERS)
+
+    def count_vms(self) -> VmCount:
+        """The demo VM totals."""
+        return DEMO_VM_COUNT
 
     def list_runbooks(self) -> list[Runbook]:
         """The demo runbooks, including the NM_ListandCheck_VM runbook built in NCM Self-Service."""

@@ -310,6 +310,72 @@ html:not([data-season="festive"]) .theme-employee .nav-link.active .nav-icon { c
 .denied-icon { font-size: 40px; }
 
 /* =========================================================================
+   🕑 Activity (audit log), ✨ assignee suggestions, ☀️ morning brief,
+   🖥️ cluster health card
+   ========================================================================= */
+/* Filter chips with counts */
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.filter-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 14px; border-radius: 999px; font-weight: 500; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.15s; }
+.filter-chip:hover { background: var(--grey-soft); transform: translateY(-1px); }
+.filter-chip.is-active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.chip-count { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--grey-soft); color: var(--muted); }
+.filter-chip.is-active .chip-count { background: color-mix(in srgb, var(--on-primary) 20%, transparent); color: var(--on-primary); }
+
+/* Timeline grouped by day */
+.timeline { margin-top: 8px; }
+.timeline-day { margin-bottom: 18px; }
+.timeline-day-label { position: sticky; top: 0; z-index: 1; background: var(--surface); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 6px 0; }
+.timeline-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 4px; border-bottom: 1px solid var(--border); animation: rise-in 0.3s ease both; }
+.timeline-row:last-child { border-bottom: none; }
+.timeline-row.is-warning .timeline-summary { color: var(--red); }
+.timeline-icon { width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; background: var(--grey-soft); font-size: 15px; }
+.timeline-icon.cat-nutanix { background: var(--accent-soft); }
+.timeline-icon.cat-auth { background: var(--blue-soft); }
+.timeline-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.timeline-summary { font-weight: 500; overflow-wrap: anywhere; }
+
+/* Assignee suggestions under "Assign to" */
+.suggestions { margin: -4px 0 14px; padding: 12px; border-radius: 14px; background: var(--grey-soft); animation: rise-in 0.3s ease both; }
+.suggestions-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.suggestion-list { display: grid; gap: 8px; }
+.suggestion { text-align: left; border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 9px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; transition: border-color 0.15s, transform 0.15s; }
+.suggestion:hover { border-color: var(--text); transform: translateY(-1px); }
+.suggestion.is-picked { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 18%, transparent); }
+.suggestion-name { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.suggestion-reasons { font-size: 12px; color: var(--muted); }
+.best-pill { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-gradient); color: #fff; }
+
+/* Morning brief */
+.brief-greeting { font-size: 24px; letter-spacing: -0.02em; margin: 4px 0; }
+.brief-headline { font-size: 16px; margin: 0 0 16px; }
+.brief-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.brief-section { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; background: var(--surface); }
+.brief-section h3 { font-size: 14px; margin: 0 0 6px; }
+.brief-section ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.brief-section li { font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+.brief-section li::before { content: "•"; color: var(--muted); flex-shrink: 0; }
+.brief-section li .link-btn { font-weight: 400; }
+
+/* Cluster health */
+.cluster-card { margin-bottom: 20px; }
+.cluster-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.cluster-totals > div { display: flex; flex-direction: column; gap: 2px; }
+.cluster-totals strong { font-size: 24px; letter-spacing: -0.03em; }
+.cluster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.cluster-tile { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.cluster-name { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.health-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 18%, transparent); }
+.cluster-tile.status-warning .health-dot { background: var(--amber); box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 18%, transparent); }
+.cluster-tile.status-critical .health-dot { background: var(--red); box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 18%, transparent); animation: health-pulse 1.6s ease-in-out infinite; }
+.cluster-tile.status-critical { border-color: color-mix(in srgb, var(--red) 35%, var(--border)); }
+.cluster-tile.status-critical .cluster-status { color: var(--red); }
+.cluster-tile.status-healthy .cluster-status { color: var(--green); }
+.cluster-tile.status-warning .cluster-status { color: var(--amber); }
+@keyframes health-pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--red) 12%, transparent); } }
+.cluster-note { margin: 0 0 8px; }
+@media (max-width: 720px) { .cluster-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* =========================================================================
    🎄 Festive (Christmas) theme — OPTIONAL
    Only applies while the 🎄 button in the top bar is on, which sets
    <html data-season="festive">. Every rule below starts with that selector,

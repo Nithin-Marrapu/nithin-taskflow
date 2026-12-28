@@ -29,6 +29,7 @@ const ADMIN_LINKS = [
   { path: "calendar", label: "Calendar", icon: "📅" },
   { path: "employees", label: "Employees", icon: "☺" },
   { path: "nutanix", label: "Nutanix Ops", icon: "🖥️" },
+  { path: "activity", label: "Activity", icon: "🕑" },
   { path: "leaderboard", label: "Leaderboard", icon: "🏆" },
 ];
 

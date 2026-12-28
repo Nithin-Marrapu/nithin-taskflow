@@ -23,6 +23,7 @@ from app.core.config import get_settings
 from app.core.exceptions import BusinessRuleError, NotFoundError
 from app.core.realtime import hub
 from app.integrations.prism import DEMO_ALERT_POOL, PrismAlert, PrismError, get_prism
+from app.integrations.teams import notify_alert
 from app.models import (
     AlertSeverity,
     AlertState,
@@ -37,8 +38,16 @@ from app.models import (
     UserRole,
 )
 from app.models.base import utcnow
-from app.schemas.infra import InfraAlertOut, InfraStatus, RunbookRunOut, SyncResult
+from app.schemas.infra import (
+    ClusterHealthOut,
+    InfraAlertOut,
+    InfraHealthOut,
+    InfraStatus,
+    RunbookRunOut,
+    SyncResult,
+)
 from app.schemas.task import TaskCreate
+from app.services.audit_service import record_event
 from app.services.base import BaseService
 from app.services.notification_service import active_admin_ids
 from app.services.task_service import TaskService
@@ -75,6 +84,10 @@ class _SyncState:
 
 _state = _SyncState()
 
+# Cluster and VM numbers change slowly: ask Prism at most once a minute (the dashboard reloads often).
+HEALTH_CACHE_SECONDS = 60
+_health_cache: dict = {"at": None, "clusters": [], "vms": None, "error": None}
+
 
 class InfraService(BaseService):
     """Turn Prism Central alerts into tasks and run runbooks from tasks."""
@@ -99,6 +112,43 @@ class InfraService(BaseService):
             select(InfraAlert).order_by(InfraAlert.state, InfraAlert.first_seen.desc(), InfraAlert.id.desc())
         )
         return [_alert_out(alert) for alert in alerts]
+
+    # ------------------------------- health --------------------------------
+    def health(self) -> InfraHealthOut:
+        """
+        The cluster health card: each cluster with its AOS version, node count and
+        open alerts, plus VM totals. Prism is asked at most once a minute. If a part
+        can't be read, the rest is still shown and `error` says what went wrong.
+        """
+        clusters, vms, error = _cached_prism_health()
+        open_alerts = list(self.db.scalars(select(InfraAlert).where(InfraAlert.state == AlertState.OPEN)))
+
+        cards = []
+        for cluster in clusters:
+            # An alert belongs to a cluster when its "affected" text names it (e.g. "Cluster NX-PROD").
+            mine = [a for a in open_alerts if cluster.name.lower() in (a.entity or "").lower()]
+            critical = sum(1 for a in mine if a.severity == AlertSeverity.CRITICAL)
+            status = "critical" if critical else "warning" if mine else "healthy"
+            cards.append(
+                ClusterHealthOut(
+                    name=cluster.name,
+                    version=cluster.version,
+                    nodes=cluster.nodes,
+                    open_alerts=len(mine),
+                    critical=critical,
+                    status=status,
+                )
+            )
+        return InfraHealthOut(
+            mode="demo" if get_settings().prism_demo_mode else "live",
+            clusters=cards,
+            vms_total=vms.total if vms else None,
+            vms_on=vms.powered_on if vms else None,
+            open_alerts=len(open_alerts),
+            critical_alerts=sum(1 for a in open_alerts if a.severity == AlertSeverity.CRITICAL),
+            error=error,
+            checked_at=_health_cache["at"] or utcnow(),
+        )
 
     # -------------------------------- sync ---------------------------------
     def sync(self) -> SyncResult:
@@ -180,6 +230,15 @@ class InfraService(BaseService):
                 task_id=task.id, actor_id=actor.id, action="runbook", message=f"{actor.full_name} ran {runbook.name}"
             )
         )
+        outcome = "succeeded" if result.ok else "failed"
+        record_event(
+            self.db,
+            actor,
+            "nutanix.runbook_run",
+            f"{actor.full_name} ran {runbook.name} ({inputs}): {outcome}",
+            "task",
+            task.id,
+        )
         self.db.commit()
         hub.publish([*active_admin_ids(self.db), task.assignee_id or 0], {"type": "comment", "task_id": task.id})
         return RunbookRunOut(ok=result.ok, summary=result.summary, run_id=result.run_id)
@@ -219,13 +278,20 @@ class InfraService(BaseService):
                 task_id=task.id,
             )
         )
+        owner = assignee.full_name if assignee else "nobody (no employees yet)"
+        where = alert.entity or "the cluster"
+        summary = f'{severity.value.capitalize()} alert "{alert.title}" on {where} → assigned to {owner}'
+        record_event(self.db, None, "nutanix.alert_received", summary, "task", task.id)
         self.db.commit()
+        # Post it to the team's Teams channel too (if set up and severe enough; never blocks).
+        notify_alert(severity.value, alert.title, alert.entity, assignee.full_name if assignee else None, task.id)
         return True
 
     def _resolve(self, alert: InfraAlert, message: str) -> None:
         """Mark resolved and leave a comment on the task (watchers see it live)."""
         alert.state = AlertState.RESOLVED
         alert.resolved_at = utcnow()
+        record_event(self.db, None, "nutanix.alert_resolved", f'Alert resolved: "{alert.title}"', "task", alert.task_id)
         system = self._system_user()
         if alert.task_id and system:
             self.db.add(TaskComment(task_id=alert.task_id, author_id=system.id, body=message))
@@ -268,6 +334,31 @@ class InfraService(BaseService):
             ).all()
         )
         return min(fitting, key=lambda e: (open_counts.get(e.id, 0), e.full_name))
+
+
+def _cached_prism_health():
+    """(clusters, vm count, error) from Prism, re-read at most once a minute. Each part fails on its own."""
+    now = utcnow()
+    fresh = _health_cache["at"] and (now - _health_cache["at"]).total_seconds() < HEALTH_CACHE_SECONDS
+    if not fresh:
+        prism, problems = get_prism(), []
+        try:
+            _health_cache["clusters"] = prism.list_clusters()
+        except PrismError as error:
+            _health_cache["clusters"] = []
+            problems.append(f"clusters: {error}")
+        try:
+            _health_cache["vms"] = prism.count_vms()
+        except PrismError as error:
+            _health_cache["vms"] = None
+            problems.append(f"VMs: {error}")
+        _health_cache.update(at=now, error="; ".join(problems) or None)
+    return _health_cache["clusters"], _health_cache["vms"], _health_cache["error"]
+
+
+def clear_health_cache() -> None:
+    """Forget the cached Prism numbers (tests, or after changing settings)."""
+    _health_cache.update(at=None, clusters=[], vms=None, error=None)
 
 
 def _alert_out(alert: InfraAlert) -> InfraAlertOut:

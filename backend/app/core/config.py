@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     prism_timeout_seconds: int = 20
     prism_alerts_path: str = "/api/monitoring/v4.0/serviceability/alerts"  # change if your PC uses v4.0.b1
     prism_sync_minutes: int = 2  # how often new alerts are pulled in (0 = only when "Sync now" is clicked)
+    prism_clusters_path: str = "/api/clustermgmt/v4.0/config/clusters"  # cluster health card
+    prism_vms_path: str = "/api/vmm/v4.0/ahv/config/vms"  # VM totals on the cluster health card
+
+    # Microsoft Teams (optional). A channel's incoming-webhook or Workflows URL; empty = off.
+    teams_webhook_url: str = ""
+    teams_min_severity: str = "warning"  # post Nutanix alerts at this severity or worse: critical | warning | info
+    public_url: str = ""  # Kairo's address people open, e.g. http://172.16.8.33 (for "Open in Kairo" links)
 
     # --- Demo data: sample employees, projects and tasks for a quick demo ---
     seed_demo_data: bool = False

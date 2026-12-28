@@ -189,6 +189,76 @@
         }
       }
     },
+    "/api/users/suggest-assignee": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Suggest Assignee",
+        "description": "Who should get this task? The top 3 people, best first, with the reasons (similar work, job title, load).",
+        "operationId": "suggest_assignee_api_users_suggest_assignee_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "title",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 200,
+              "title": "Title"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssigneeSuggestion"
+                  },
+                  "title": "Response Suggest Assignee Api Users Suggest Assignee Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/users/{user_id}": {
       "get": {
         "tags": [
@@ -2242,6 +2312,33 @@
         ]
       }
     },
+    "/api/infra/health": {
+      "get": {
+        "tags": [
+          "Nutanix integration"
+        ],
+        "summary": "Health",
+        "description": "The cluster health card: clusters with AOS version, nodes and open alerts, plus VM totals.",
+        "operationId": "health_api_infra_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfraHealthOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/infra/alerts": {
       "get": {
         "tags": [
@@ -2463,6 +2560,262 @@
           }
         }
       }
+    },
+    "/api/audit": {
+      "get": {
+        "tags": [
+          "Audit log"
+        ],
+        "summary": "List Audit Events",
+        "description": "Newest first, with filters. Also returns how many events each area has, for the filter chips.",
+        "operationId": "list_audit_events_api_audit_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "actor_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Actor Id"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "auth, user, project, task, comment or nutanix",
+              "title": "Category"
+            },
+            "description": "auth, user, project, task, comment or nutanix"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the summary",
+              "title": "Search"
+            },
+            "description": "Words in the summary"
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brief": {
+      "get": {
+        "tags": [
+          "Morning brief"
+        ],
+        "summary": "Get Brief",
+        "description": "Today's standup summary for the person asking.",
+        "operationId": "get_brief_api_brief_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/brief/teams": {
+      "post": {
+        "tags": [
+          "Morning brief"
+        ],
+        "summary": "Share To Teams",
+        "description": "Send today's team brief to the Teams channel as a card.",
+        "operationId": "share_to_teams_api_brief_teams_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefShareResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/teams/status": {
+      "get": {
+        "tags": [
+          "Microsoft Teams"
+        ],
+        "summary": "Status",
+        "description": "Whether Teams messages are switched on (TEAMS_WEBHOOK_URL set) and how the last one went.",
+        "operationId": "status_api_teams_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamsStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/teams/test": {
+      "post": {
+        "tags": [
+          "Microsoft Teams"
+        ],
+        "summary": "Send Test",
+        "description": "Post a test card, so you can check the channel receives Kairo's messages.",
+        "operationId": "send_test_api_teams_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamsStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2554,6 +2907,60 @@
         ],
         "title": "AlertState",
         "description": "Whether Prism still reports the problem."
+      },
+      "AssigneeSuggestion": {
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "job_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Title"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "open_tasks": {
+            "type": "integer",
+            "title": "Open Tasks"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "best": {
+            "type": "boolean",
+            "title": "Best"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "full_name",
+          "job_title",
+          "score",
+          "open_tasks",
+          "reasons",
+          "best"
+        ],
+        "title": "AssigneeSuggestion",
+        "description": "One suggested person for a task, with the reasons in plain words."
       },
       "AssistantAction": {
         "properties": {
@@ -2667,6 +3074,112 @@
         "title": "AssistantRequest",
         "description": "The conversation so far; the last message is the new question."
       },
+      "AuditEventOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor_name": {
+            "type": "string",
+            "title": "Actor Name"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "target_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Type"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "actor_id",
+          "actor_name",
+          "action",
+          "category",
+          "summary",
+          "target_type",
+          "target_id",
+          "created_at"
+        ],
+        "title": "AuditEventOut",
+        "description": "One line of the audit log."
+      },
+      "AuditPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEventOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "categories": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "categories"
+        ],
+        "title": "AuditPage",
+        "description": "A page of events, the total matching, and how many events each area has."
+      },
       "Body_login_api_auth_login_post": {
         "properties": {
           "grant_type": {
@@ -2725,6 +3238,125 @@
           "password"
         ],
         "title": "Body_login_api_auth_login_post"
+      },
+      "BriefItem": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "BriefItem",
+        "description": "One line of the brief, optionally about one task (the UI links it)."
+      },
+      "BriefOut": {
+        "properties": {
+          "greeting": {
+            "type": "string",
+            "title": "Greeting"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/BriefSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "greeting",
+          "headline",
+          "sections",
+          "text",
+          "source",
+          "scope",
+          "generated_at"
+        ],
+        "title": "BriefOut",
+        "description": "The whole brief, plus the same thing as plain text for copying."
+      },
+      "BriefSection": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BriefItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "icon",
+          "items"
+        ],
+        "title": "BriefSection",
+        "description": "A headed group of lines, e.g. '\u23f0 Overdue'."
+      },
+      "BriefShareResult": {
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "title": "Sent"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent",
+          "message"
+        ],
+        "title": "BriefShareResult",
+        "description": "After sending the brief to Teams."
       },
       "BurndownOut": {
         "properties": {
@@ -2822,6 +3454,59 @@
         ],
         "title": "ChatMessage",
         "description": "One line of the conversation, as the browser keeps it."
+      },
+      "ClusterHealthOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "nodes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nodes"
+          },
+          "open_alerts": {
+            "type": "integer",
+            "title": "Open Alerts"
+          },
+          "critical": {
+            "type": "integer",
+            "title": "Critical"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "nodes",
+          "open_alerts",
+          "critical",
+          "status"
+        ],
+        "title": "ClusterHealthOut",
+        "description": "One cluster on the health card."
       },
       "CommentCreate": {
         "properties": {
@@ -3095,6 +3780,80 @@
         ],
         "title": "InfraAlertOut",
         "description": "An alert and the task created for it."
+      },
+      "InfraHealthOut": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "clusters": {
+            "items": {
+              "$ref": "#/components/schemas/ClusterHealthOut"
+            },
+            "type": "array",
+            "title": "Clusters"
+          },
+          "vms_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vms Total"
+          },
+          "vms_on": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vms On"
+          },
+          "open_alerts": {
+            "type": "integer",
+            "title": "Open Alerts"
+          },
+          "critical_alerts": {
+            "type": "integer",
+            "title": "Critical Alerts"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "clusters",
+          "vms_total",
+          "vms_on",
+          "open_alerts",
+          "critical_alerts",
+          "error",
+          "checked_at"
+        ],
+        "title": "InfraHealthOut",
+        "description": "The cluster health card: clusters, VM totals and open alerts. Parts that fail are left empty."
       },
       "InfraStatus": {
         "properties": {
@@ -4114,6 +4873,45 @@
         "type": "object",
         "title": "TaskUpdate",
         "description": "Admin edit: every field is optional, only the ones sent are changed."
+      },
+      "TeamsStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "last_sent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sent"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "last_sent",
+          "last_error"
+        ],
+        "title": "TeamsStatus",
+        "description": "Shown on the Nutanix Ops page."
       },
       "TokenResponse": {
         "properties": {

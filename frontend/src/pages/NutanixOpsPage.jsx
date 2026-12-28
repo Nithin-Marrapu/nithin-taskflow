@@ -6,11 +6,14 @@
  *   - Live mode: alerts are pulled from Prism Central every few minutes, or on "Sync now".
  *
  * Each alert links to its task; the page reloads live when tasks change.
+ * Also shows the cluster health card and the Microsoft Teams connection.
  */
 import { useCallback, useEffect, useState } from "react";
 
 import { infraApi, tasksApi } from "../api/index.js";
+import ClusterHealthCard from "../components/ClusterHealthCard.jsx";
 import TaskDetailModal from "../components/TaskDetailModal.jsx";
+import TeamsCard from "../components/TeamsCard.jsx";
 import { EmptyState, ErrorBox } from "../components/ui.jsx";
 import { useLiveEvent } from "../live/LiveUpdates.jsx";
 import { confetti } from "../utils/effects.js";
@@ -127,6 +130,8 @@ export default function NutanixOpsPage() {
         </div>
       )}
 
+      <ClusterHealthCard showLink={false} />
+
       <section className="card">
         <div className="card-header"><h2>Alerts</h2></div>
         {alerts.length === 0 ? (
@@ -171,6 +176,8 @@ PRISM_PASSWORD=<password>
 PRISM_VERIFY_SSL=false`}</pre>
         </section>
       )}
+
+      <TeamsCard />
 
       {viewing && <TaskDetailModal task={viewing} onClose={() => setViewing(null)} />}
     </div>

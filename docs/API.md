@@ -224,6 +224,41 @@ Prism endpoints used (live mode): `GET /api/monitoring/v4.0/serviceability/alert
 `POST /api/nutanix/v3/runbooks/list`, `POST /api/nutanix/v3/runbooks/{uuid}/execute`,
 `GET /api/nutanix/v3/runbooks/runlogs/{id}`.
 
+### Cluster health
+`GET /infra/health` (admin) →
+```json
+{"mode": "live", "vms_total": 148, "vms_on": 131, "open_alerts": 5, "critical_alerts": 1, "error": null,
+ "clusters": [{"name": "NX-PROD", "version": "6.10.1", "nodes": 4, "open_alerts": 3, "critical": 1, "status": "critical"}]}
+```
+Read from `GET /api/clustermgmt/v4.0/config/clusters` (Prism Central itself is left out) and
+`GET /api/vmm/v4.0/ahv/config/vms?$limit=1` (the list's `totalAvailableResults`). Cached for 60 seconds. A part that
+fails is left empty and named in `error`; the rest still returns.
+
+### Morning brief
+`GET /brief` → `{greeting, headline, sections: [{title, icon, items: [{text, task_id}]}], text, source, scope}`.
+`scope` is `team` for admins and `personal` for employees; `text` is the same brief as plain text. `source` is `rules`, or
+`ollama` when the local LLM rewrote the headline. `POST /brief/teams` (admin) posts it to Teams (422 if Teams is off).
+
+### Assignee suggestions
+`GET /users/suggest-assignee?title=Upgrade AOS on NX-DR&project_id=2` (admin) → the top 3:
+```json
+[{"user_id": 4, "full_name": "Karthik Rao", "job_title": "Cloud Engineer", "score": 7.0, "open_tasks": 4, "best": true,
+  "reasons": ["2 similar tasks done", "Job title fits (Cloud Engineer)", "Knows this project (3 tasks)", "4 open tasks"]}]
+```
+Score: +3 per similar finished task (up to 4), +4 job title fits, +1 per task in the project (up to 3),
+−1.5 per open task, −2 per overdue task.
+
+### Audit log
+`GET /audit?category=task&actor_id=3&search=moved&date_from=2026-12-01&date_to=2026-12-31&limit=50&offset=0` (admin) →
+`{items: [{actor_name, action, category, summary, target_type, target_id, created_at}], total, categories}`.
+Categories: `auth` (logins, failed logins), `user`, `project`, `task`, `comment`, `nutanix`. Events are written in the
+same commit as the change they describe.
+
+### Microsoft Teams
+`GET /teams/status` → `{enabled, last_sent, last_error}`; `POST /teams/test` sends a test card (422 if off or refused).
+Messages are Adaptive Cards (`{"type": "message", "attachments": [{"contentType": "application/vnd.microsoft.card.adaptive", ...}]}`),
+which both Workflows webhooks and classic Incoming Webhooks accept.
+
 ### Charts
 `GET /dashboard/trends?weeks=8&project_id=` → one row per week (Monday start), oldest first:
 `[{"week_start": "2026-12-21", "created": 3, "completed": 5}, ...]`
