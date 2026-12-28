@@ -1,5 +1,5 @@
 /**
- * Light / dark mode.
+ * Light / dark mode, and the optional festive (Christmas) look.
  *
  * The choice is stored in the browser (localStorage) so it's remembered next
  * time. With no saved choice we follow the computer's own setting.
@@ -25,6 +25,32 @@ export function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   try {
     localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Not saved, but the page still switches.
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Festive (Christmas) look: off by default, switched with the 🎄 button.
+// It sets <html data-season="festive">; all festive CSS starts with that.
+// ---------------------------------------------------------------------------
+const SEASON_KEY = "taskflow_season";
+
+/** True if the festive look is switched on in this browser. */
+export function festiveEnabled() {
+  try {
+    return localStorage.getItem(SEASON_KEY) === "festive";
+  } catch {
+    return false; // storage blocked: use the normal look
+  }
+}
+
+/** Switch the festive look on or off and remember it. */
+export function applyFestive(on) {
+  if (on) document.documentElement.dataset.season = "festive";
+  else delete document.documentElement.dataset.season;
+  try {
+    localStorage.setItem(SEASON_KEY, on ? "festive" : "normal");
   } catch {
     // Not saved, but the page still switches.
   }

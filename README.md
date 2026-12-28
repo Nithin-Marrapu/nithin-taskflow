@@ -57,6 +57,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | **Calendar view 📅** | Every task on its due date, by month, coloured by priority, overdue in red |
 | **Export 📤** | Tasks (with the current filters) and the leaderboard download as CSV for Excel; dashboard and leaderboard have a print-friendly "Print / PDF" view. CSV cells are made formula-safe |
 | **Dark mode 🌙** | One click in the top bar; remembered per browser, follows the computer's setting by default |
+| **Look and feel 🎨** | Clean, Mobbin-inspired design: white page, near-black text and pill buttons, one warm red-to-orange accent. All colours are CSS variables at the top of `styles.css`. The **🎄 button** switches on an optional festive (Christmas) look with snow; it's off by default and remembered per browser |
 | **Two fully separate panels with JWT login** | Admin panel at `/admin/...` and Employee panel at `/employee/...`, each with its own menu and colour. An employee who opens an admin URL gets an "Access denied" page, and the API refuses them with 403 even with a valid token |
 | **Team leaderboard 🏆** | Points for completed tasks (high 3, medium 2, low 1, +1 if on time), a gold/silver/bronze podium, badges (Top performer, Always on time, High-priority hero), and week/month/all-time views. Both panels can see it |
 | **Kanban board for employees** | "My Board" lets employees drag a task from To Do → In Progress → Completed. The card moves instantly and is saved to the server; if saving fails it moves back |
@@ -366,7 +367,7 @@ Full reference with examples: [docs/API.md](docs/API.md).
 | ![Weekly chart](docs/screenshots/17-dashboard-chart.png) | ![Comments with @mentions](docs/screenshots/16-comments-mentions.png) |
 | ![Burndown, AI summary, dark mode](docs/screenshots/18-burndown-ai-summary-dark.png) | ![Calendar](docs/screenshots/19-calendar.png) |
 | ![Nutanix alerts become tasks](docs/screenshots/20-nutanix-ops.png) | ![Run a runbook from a task](docs/screenshots/21-run-runbook.png) |
-| ![Assistant: cluster issues](docs/screenshots/22-assistant-cluster.png) | |
+| ![Assistant: cluster issues](docs/screenshots/22-assistant-cluster.png) | ![Default look](docs/screenshots/23-default-look.png) |
 
 More in [docs/screenshots](docs/screenshots).
 

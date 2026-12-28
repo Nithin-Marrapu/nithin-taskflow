@@ -14,8 +14,19 @@
 
 const FX_KEY = "taskflow_effects";
 
-// Christmas palette: red, green, gold, white (matches the theme).
-const COLORS = ["#ef4444", "#22c55e", "#f5c542", "#ffffff", "#b91c1c", "#15803d"];
+// Particle colours. Festive mode uses Christmas red, green and gold; the normal
+// look uses the theme's accent and status colours, read from the CSS variables.
+const FESTIVE_COLORS = ["#ef4444", "#22c55e", "#f5c542", "#ffffff", "#b91c1c", "#15803d"];
+
+/** The colours to use right now (they follow the theme and the 🎄 switch). */
+function currentColors() {
+  if (document.documentElement.dataset.season === "festive") return FESTIVE_COLORS;
+  const css = getComputedStyle(document.body);
+  const names = ["--accent", "--green", "--blue", "--amber", "--text"];
+  const colors = names.map((name) => css.getPropertyValue(name).trim()).filter(Boolean);
+  // The two colours of the logo gradient, so confetti matches the brand.
+  return colors.length ? [...colors, "#ff2d55", "#ff7a00"] : FESTIVE_COLORS;
+}
 
 // ---------------------------------------------------------------------------
 // On / off
@@ -108,7 +119,7 @@ export function sparkle(x, y) {
       { transform: `translate(-50%, -50%) rotate(${degrees}deg) translateX(0) scaleX(0.4)`, opacity: 1 },
       { transform: `translate(-50%, -50%) rotate(${degrees}deg) translateX(${distance * 0.6}px) scaleX(1.6)`, opacity: 1, offset: 0.4 },
       { transform: `translate(-50%, -50%) rotate(${degrees}deg) translateX(${distance}px) scaleX(0.2)`, opacity: 0 },
-    ], { duration: random(450, 650), easing: "cubic-bezier(.15,.85,.3,1)" }, { background: pick(COLORS) });
+    ], { duration: random(450, 650), easing: "cubic-bezier(.15,.85,.3,1)" }, { background: pick(currentColors()) });
   }
 
   // A few twinkling stars.
@@ -119,7 +130,7 @@ export function sparkle(x, y) {
       { transform: "translate(-50%, -50%) scale(0) rotate(0deg)", opacity: 1 },
       { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.2) rotate(90deg)`, opacity: 1, offset: 0.5 },
       { transform: `translate(calc(-50% + ${dx * 1.2}px), calc(-50% + ${dy + 20}px)) scale(0) rotate(180deg)`, opacity: 0 },
-    ], { duration: random(600, 800), easing: "ease-out" }, { color: pick(COLORS) });
+    ], { duration: random(600, 800), easing: "ease-out" }, { color: pick(currentColors()) });
   }
 }
 
@@ -138,7 +149,7 @@ export function confetti(x, y, count = 90) {
       { transform: `translate(calc(-50% + ${dx * 0.7}px), calc(-50% + ${peak}px)) rotate(${spin * 0.4}deg)`, opacity: 1, filter: "blur(0px)", offset: 0.35 },
       { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${peak + fall}px)) rotate(${spin}deg)`, opacity: 0 },
     ], { duration: random(1300, 2100), easing: "cubic-bezier(.2,.6,.4,1)" }, {
-      background: pick(COLORS),
+      background: pick(currentColors()),
       width: `${random(6, 11)}px`,
       height: `${random(10, 16)}px`,
       borderRadius: Math.random() > 0.6 ? "50%" : "2px",
@@ -157,7 +168,7 @@ export function confettiRain(message = "Project complete! 🎉") {
       { transform: "translate(0, 0) rotate(0deg)", opacity: 1 },
       { transform: `translate(${sway}px, ${window.innerHeight + 40}px) rotate(${random(-900, 900)}deg)`, opacity: 0.9 },
     ], { duration: random(2200, 4200), delay: random(0, 1200), easing: "cubic-bezier(.3,.1,.5,1)" }, {
-      background: pick(COLORS),
+      background: pick(currentColors()),
       width: `${random(6, 10)}px`,
       height: `${random(10, 16)}px`,
     });

@@ -6,9 +6,9 @@
  *   Admin panel     → Dashboard, Projects, All Tasks, Calendar, Employees, Leaderboard
  *   Employee panel  → Dashboard, My Board, My Projects, My Tasks, Calendar, Leaderboard
  *
- * The top bar has the live-connection dot, the ✨ effects switch, the dark-mode
- * switch and the 🔔 bell. "✨ Ask Kairo" (bottom-right) opens the assistant. Each page fades in out of a blur when you navigate,
- * and gentle snow falls in the background (both only while effects are on).
+ * The top bar has the live-connection dot, the ✨ effects switch, the 🎄 festive
+ * switch, the dark-mode switch and the 🔔 bell. "✨ Ask Kairo" (bottom-right) opens the assistant. Each page fades in out of a blur when you navigate,
+ * and in festive mode gentle snow falls in the background (only while effects are on).
  */
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
@@ -17,7 +17,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useLiveStatus } from "../live/LiveUpdates.jsx";
 import { effectsEnabled, setEffectsEnabled } from "../utils/effects.js";
 import { initials } from "../utils/format.js";
-import { applyTheme, savedTheme } from "../utils/theme.js";
+import { applyFestive, applyTheme, festiveEnabled, savedTheme } from "../utils/theme.js";
 import AssistantPanel from "./AssistantPanel.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import NotificationBell from "./NotificationBell.jsx";
@@ -62,6 +62,26 @@ function ThemeToggle() {
   return (
     <button className="icon-btn" onClick={toggle} title="Switch light / dark mode" aria-label="Switch light or dark mode">
       {theme === "dark" ? "☀️" : "🌙"}
+    </button>
+  );
+}
+
+// 🎄 button that switches the optional Christmas look on or off (saved per browser).
+function FestiveToggle() {
+  const [on, setOn] = useState(festiveEnabled());
+  const toggle = () => {
+    applyFestive(!on);
+    setOn(!on);
+  };
+  return (
+    <button
+      className={`icon-btn festive-toggle ${on ? "is-on" : ""}`}
+      onClick={toggle}
+      title={on ? "Turn the festive look off" : "Turn the festive look on"}
+      aria-label={on ? "Turn the festive look off" : "Turn the festive look on"}
+      aria-pressed={on}
+    >
+      🎄
     </button>
   );
 }
@@ -130,6 +150,7 @@ export default function Layout() {
           <div className="topbar-tools">
             <LiveDot />
             <EffectsToggle />
+            <FestiveToggle />
             <ThemeToggle />
             <NotificationBell />
           </div>
