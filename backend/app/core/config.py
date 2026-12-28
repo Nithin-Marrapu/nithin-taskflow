@@ -38,6 +38,15 @@ class Settings(BaseSettings):
     first_admin_email: str = "admin@company.com"
     first_admin_password: str = "Admin@123"
 
+    # --- AI helper (optional) ---
+    # Leave OLLAMA_URL empty to use the built-in rule-based parser (works offline, no setup).
+    # To use a local LLM: install Ollama, run `ollama pull llama3.2`, then set
+    #   OLLAMA_URL=http://localhost:11434            (backend running on your machine)
+    #   OLLAMA_URL=http://host.docker.internal:11434 (backend running in Docker)
+    ollama_url: str = ""
+    ollama_model: str = "llama3.2"
+    ollama_timeout_seconds: int = 20
+
     # --- Demo data: sample employees, projects and tasks for a quick demo ---
     seed_demo_data: bool = False
 

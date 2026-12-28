@@ -136,5 +136,62 @@ Ties share a rank. Badges: `top_performer`, `always_on_time` (every dated task o
 }
 ```
 
+### Comments
+`GET /tasks/{id}/comments` → oldest first. `POST /tasks/{id}/comments` with `{"body": "@ravi can you check?"}` → 201.
+Anyone who can see the task can comment. `@firstname` (or the first part of their email) notifies that person,
+but only if they can open the task. The assignee and the task's creator are notified about every comment.
+```json
+{"id": 7, "task_id": 2, "author_id": 1, "author_name": "System Admin", "body": "@ravi can you check?", "created_at": "2026-12-28T09:10:00Z"}
+```
+
+### Notifications
+`GET /notifications` → your latest 30 and the unread count. Opening it also creates "due soon" (today/tomorrow)
+and "overdue" reminders for your open tasks, once per task.
+```json
+{"items": [{"id": 3, "kind": "assigned", "message": "System Admin assigned you \"Fix payment bug\"",
+            "task_id": 15, "is_read": false, "created_at": "2026-12-28T09:12:00Z"}],
+ "unread_count": 1}
+```
+Kinds: `assigned`, `status_changed` (admins: an employee moved a task), `comment`, `mention`, `due_soon`, `overdue`.
+`POST /notifications/{id}/read` marks one as read (404 for someone else's); `POST /notifications/read-all` → `{"marked_read": 3}`.
+
+### Live updates (WebSocket)
+Connect to `ws://<host>/api/ws?token=<JWT>` (`wss://` on HTTPS). Invalid or expired tokens are refused.
+The server sends small JSON events; the browser reloads what changed:
+```json
+{"type": "task_changed", "task_id": 15}
+{"type": "comment", "task_id": 15}
+{"type": "notification"}
+```
+Send `ping` to get `{"type": "pong"}` (the frontend does this every 25 s to keep the connection open).
+Who receives `task_changed`: all admins, the task's assignee and its previous assignee.
+
+### AI helper
+`POST /ai/task-draft` (admin) with `{"text": "Fix login bug, high priority, Ravi, due Friday", "project_id": null}`:
+```json
+{"title": "Fix login bug", "priority": "high", "due_date": "2027-01-01", "assignee_id": 2,
+ "assignee_name": "Ravi Kumar", "project_id": null, "project_name": null, "source": "rules"}
+```
+Nothing is saved: the frontend opens the task form with these values. Understands priorities (urgent/high/low...),
+dates (today, tomorrow, Friday, next week, in 3 days, 2027-01-15, 15/01/2027), employee names and project names.
+
+`GET /ai/projects/{id}/summary` → `{"project_id": 1, "summary": "...", "highlights": ["..."], "source": "rules"}`.
+
+`source` is `"ollama"` when a local LLM answered (set `OLLAMA_URL`), otherwise `"rules"`. If Ollama is slow or down,
+the rules are used automatically.
+
+### Charts
+`GET /dashboard/trends?weeks=8&project_id=` → one row per week (Monday start), oldest first:
+`[{"week_start": "2026-12-21", "created": 3, "completed": 5}, ...]`
+
+`GET /projects/{id}/burndown?days=30` → open tasks left at the end of each day, plus an `ideal` straight line
+from the first day to zero on the project deadline (`null` if the project has no deadline):
+`{"project_id": 1, "deadline": "2027-01-27", "points": [{"day": "2026-12-28", "remaining": 2, "completed": 4, "ideal": 1.0}]}`
+
+### CSV exports
+`GET /tasks/export.csv` takes the same filters as `GET /tasks` and returns every match (up to 5000) as a file.
+`GET /leaderboard/export.csv?period=month&project_id=&job_title=` returns the ranking.
+Cells starting with `= + - @` are prefixed with `'` so they can't run as spreadsheet formulas.
+
 ### Health
 `GET /health` → `{"status": "ok", "database": "connected"}` (used by Docker health checks).

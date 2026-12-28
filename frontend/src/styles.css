@@ -438,3 +438,169 @@ input, select, textarea, button { font: inherit; color: inherit; }
 .scoring-grid div { background: var(--bg); border-radius: 8px; padding: 10px 12px; }
 .scoring-grid strong { color: var(--primary); font-size: 18px; margin-right: 6px; }
 .scoring-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* =========================================================================
+   Top bar tools: live dot, dark-mode switch, notification bell
+   ========================================================================= */
+.topbar-tools { display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 16px; }
+.icon-btn { position: relative; border-radius: 8px; font-size: 18px; }
+.icon-btn:hover { background: var(--grey-soft); }
+.live-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-right: 6px; }
+.live-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #a3a8b8; }
+.live-dot.on { color: var(--green); }
+.live-dot.on::before { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+
+.bell { position: relative; }
+.bell-count {
+  position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: var(--red); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center;
+}
+.bell-panel {
+  position: absolute; right: 0; top: calc(100% + 8px); width: 360px; max-height: 440px; overflow-y: auto; z-index: 40;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+.bell-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.bell-list { list-style: none; margin: 0; padding: 0; }
+.bell-item {
+  display: flex; gap: 10px; width: 100%; text-align: left; border: none; background: none; cursor: pointer;
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+}
+.bell-item:hover { background: var(--grey-soft); }
+.bell-item.unread { background: var(--primary-soft); }
+.bell-item.unread .bell-message { font-weight: 600; }
+.bell-message { display: block; }
+.bell-icon {
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+  background: var(--grey-soft); font-size: 14px; font-weight: 700; color: var(--primary);
+}
+.bell-icon.kind-overdue { background: var(--red-soft); }
+.bell-empty { padding: 24px; text-align: center; }
+
+/* =========================================================================
+   Comments (task detail)
+   ========================================================================= */
+.comments { display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
+.comment { display: flex; gap: 10px; }
+.comment-main { background: var(--bg); border-radius: 10px; padding: 8px 12px; flex: 1; }
+.comment-meta { display: flex; gap: 8px; align-items: baseline; }
+.comment-body { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; }
+.mention { color: var(--primary); font-weight: 600; background: var(--primary-soft); border-radius: 4px; padding: 0 3px; }
+.comment-form { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.comment-form textarea {
+  width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface); resize: vertical;
+}
+
+/* =========================================================================
+   AI helper
+   ========================================================================= */
+.ai-quick-add {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; padding: 8px 10px;
+  border: 1px dashed var(--primary); border-radius: 10px; background: var(--primary-soft);
+}
+.ai-quick-add input { flex: 1; min-width: 220px; border: none; background: transparent; padding: 6px 4px; outline: none; }
+.ai-spark { font-size: 18px; }
+.ai-note { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--primary-soft); font-size: 13px; }
+.ai-summary { font-size: 15px; line-height: 1.6; margin: 0 0 10px; }
+.ai-highlights { margin: 0 0 10px; padding-left: 18px; color: var(--muted); }
+.card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.card-header h2 { margin: 0; }
+.task-list-header .header-actions { display: flex; gap: 8px; align-items: center; }
+.toolbar-spacer { flex: 1; }
+
+/* =========================================================================
+   Charts (SVG)
+   ========================================================================= */
+.chart { width: 100%; height: auto; display: block; }
+.chart-grid { stroke: var(--border); stroke-width: 1; }
+.chart-label { fill: var(--muted); font-size: 13px; }
+.bar-created { fill: #94a3b8; background: #94a3b8; }
+.bar-completed { fill: var(--green); background: var(--green); }
+.line-remaining { fill: none; stroke: var(--primary); stroke-width: 2.5; }
+.line-ideal { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.dot-remaining { fill: var(--surface); stroke: var(--primary); stroke-width: 2; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; padding: 0; }
+.line-remaining-swatch { background: var(--primary); height: 3px; }
+.line-ideal-swatch { height: 0; border-top: 2px dashed var(--muted); border-radius: 0; }
+
+/* =========================================================================
+   Calendar
+   ========================================================================= */
+.calendar-nav { display: flex; align-items: center; gap: 8px; }
+.calendar-title { min-width: 150px; text-align: center; font-size: 16px; }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; padding: 0; overflow: hidden; background: var(--border); }
+.calendar-weekday { background: var(--surface); padding: 8px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+.calendar-day { background: var(--surface); min-height: 108px; padding: 6px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.calendar-day.other-month { background: var(--bg); }
+.calendar-day.other-month .calendar-date { color: var(--muted); opacity: 0.6; }
+.calendar-day.today .calendar-date { background: var(--primary); color: #fff; }
+.calendar-date { font-size: 12px; font-weight: 600; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; }
+.calendar-task {
+  border: none; border-left: 3px solid var(--muted); border-radius: 4px; padding: 2px 6px; font-size: 12px; text-align: left;
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--grey-soft); color: var(--text);
+}
+.calendar-task:hover { filter: brightness(0.95); }
+.calendar-task.priority-high { border-left-color: var(--red); background: var(--grey-soft); color: var(--text); }
+.calendar-task.priority-medium { border-left-color: var(--amber); background: var(--grey-soft); color: var(--text); }
+.calendar-task.priority-low { border-left-color: #94a3b8; background: var(--grey-soft); color: var(--text); }
+.calendar-task.overdue { background: var(--red-soft); color: var(--red); font-weight: 600; }
+.calendar-task.done { opacity: 0.55; text-decoration: line-through; }
+.legend-swatch.priority-high { background: var(--red); }
+.legend-swatch.priority-medium { background: var(--amber); }
+.legend-swatch.priority-low { background: #94a3b8; }
+.legend-swatch.overdue { background: var(--red-soft); border: 1px solid var(--red); }
+@media (max-width: 860px) { .calendar-day { min-height: 70px; } .calendar-task { font-size: 10px; } }
+
+/* =========================================================================
+   🌙 Dark mode
+   The switch in the top bar sets <html data-theme="dark">. These rules swap
+   the colour variables (and the few hard-coded light colours), so every page
+   follows without any component knowing about it. Kept last so it wins.
+   ========================================================================= */
+html[data-theme="dark"] {
+  --bg: #0f1420;
+  --surface: #171d2b;
+  --border: #2a3245;
+  --text: #e6e9f2;
+  --muted: #9aa3b8;
+  --grey-soft: #222a3b;
+  --primary-soft: #3a1f24;
+  --green-soft: #13301f;
+  --blue-soft: #33290f;
+  --amber-soft: #36220f;
+  --red-soft: #3a1717;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  color-scheme: dark; /* dark scrollbars, date pickers and form controls */
+}
+html[data-theme="dark"] .theme-employee { --primary-soft: #13301f; }
+html[data-theme="dark"] .btn:hover { background: var(--grey-soft); }
+html[data-theme="dark"] .table tbody tr:hover { background: #1c2333; }
+html[data-theme="dark"] .board-column { background: #131927; }
+html[data-theme="dark"] .status-todo,
+html[data-theme="dark"] .priority-low,
+html[data-theme="dark"] .role-employee { color: #c4cad8; }
+html[data-theme="dark"] .seg-todo { background: #3a4357; }
+html[data-theme="dark"] .error-box { border-color: #6b2525; }
+html[data-theme="dark"] .podium-1 { background: linear-gradient(180deg, #2f2810, var(--surface)); }
+html[data-theme="dark"] .award { background: #2f2810; color: #f1d27a; border-color: #5c4a14; }
+html[data-theme="dark"] .modal-backdrop { background: rgba(0, 0, 0, 0.6); }
+html[data-theme="dark"] .login-card { background: var(--surface); }
+html[data-theme="dark"] .avatar { background: #3a2226; color: #f5b5b5; }
+html[data-theme="dark"] .theme-employee .avatar { background: #173524; color: #9fe0b5; }
+
+/* =========================================================================
+   🖨 Print / Save as PDF
+   "Print / PDF" buttons call window.print(). Here we hide the app frame and
+   buttons so the printout is just the page's content, on white paper.
+   ========================================================================= */
+@media print {
+  .sidebar, .topbar, .no-print, .toolbar, .ai-quick-add, .pager, .row-actions, .btn { display: none !important; }
+  .content { padding: 0; max-width: none; }
+  html, html[data-theme="dark"] {
+    --bg: #fff; --surface: #fff; --text: #000; --muted: #444; --border: #ccc; color-scheme: light;
+  }
+  .card { box-shadow: none; break-inside: avoid; }
+  .seg-todo { background: #d9cfc1 !important; }
+  body { font-size: 12px; }
+}

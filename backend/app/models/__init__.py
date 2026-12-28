@@ -5,19 +5,26 @@ Relationships:
     User 1 ──< Task        (a user can be assigned many tasks)
     Project 1 ──< Task     (a project has many tasks; deleting it deletes them)
     Task 1 ──< TaskActivity (each task keeps its own change history)
+    Task 1 ──< TaskComment  (a discussion thread on each task)
+    User 1 ──< Notification (the messages behind the bell)
 """
 
 from app.models.activity import TaskActivity
 from app.models.base import ProjectStatus, TaskPriority, TaskStatus, UserRole
+from app.models.comment import TaskComment
+from app.models.notification import Notification, NotificationKind
 from app.models.project import Project
 from app.models.task import Task
 from app.models.user import User
 
 __all__ = [
+    "Notification",
+    "NotificationKind",
     "Project",
     "ProjectStatus",
     "Task",
     "TaskActivity",
+    "TaskComment",
     "TaskPriority",
     "TaskStatus",
     "User",

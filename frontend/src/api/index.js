@@ -2,7 +2,7 @@
  * One function per API endpoint.
  * Pages call these instead of writing URLs by hand, so every URL lives in one place.
  */
-import { request, toQuery } from "./client.js";
+import { downloadFile, request, toQuery } from "./client.js";
 
 export const authApi = {
   login: (email, password) => request("/api/auth/login", { method: "POST", form: { username: email, password } }),
@@ -12,11 +12,15 @@ export const authApi = {
 export const dashboardApi = {
   // projectId is optional: pass it to see one project's numbers only.
   summary: (projectId = "") => request(`/api/dashboard${toQuery({ project_id: projectId })}`),
+  // Tasks created vs. completed per week, for the chart.
+  trends: (projectId = "", weeks = 8) => request(`/api/dashboard/trends${toQuery({ project_id: projectId, weeks })}`),
 };
 
 export const leaderboardApi = {
   // filters: { project_id, job_title } — both optional; empty values are left out.
   get: (period = "month", filters = {}) => request(`/api/leaderboard${toQuery({ period, ...filters })}`),
+  exportCsv: (period = "month", filters = {}) =>
+    downloadFile(`/api/leaderboard/export.csv${toQuery({ period, ...filters })}`, `leaderboard-${period}.csv`),
 };
 
 export const projectsApi = {
@@ -25,6 +29,7 @@ export const projectsApi = {
   create: (data) => request("/api/projects", { method: "POST", body: data }),
   update: (id, data) => request(`/api/projects/${id}`, { method: "PATCH", body: data }),
   remove: (id) => request(`/api/projects/${id}`, { method: "DELETE" }),
+  burndown: (id, days = 30) => request(`/api/projects/${id}/burndown${toQuery({ days })}`),
 };
 
 export const tasksApi = {
@@ -36,6 +41,26 @@ export const tasksApi = {
   update: (id, data) => request(`/api/tasks/${id}`, { method: "PATCH", body: data }),
   remove: (id) => request(`/api/tasks/${id}`, { method: "DELETE" }),
   activity: (id) => request(`/api/tasks/${id}/activity`),
+  comments: (id) => request(`/api/tasks/${id}/comments`),
+  addComment: (id, body) => request(`/api/tasks/${id}/comments`, { method: "POST", body: { body } }),
+  /** Download the tasks matching `filters` as tasks.csv (paging is ignored: all matches). */
+  exportCsv: (filters = {}) => {
+    const { limit, offset, ...rest } = filters; // eslint-disable-line no-unused-vars
+    return downloadFile(`/api/tasks/export.csv${toQuery(rest)}`, "tasks.csv");
+  },
+};
+
+export const notificationsApi = {
+  list: () => request("/api/notifications"),
+  markRead: (id) => request(`/api/notifications/${id}/read`, { method: "POST" }),
+  markAllRead: () => request("/api/notifications/read-all", { method: "POST" }),
+};
+
+export const aiApi = {
+  /** Sentence → filled-in task (nothing saved). */
+  draftTask: (text, projectId = null) =>
+    request("/api/ai/task-draft", { method: "POST", body: { text, project_id: projectId } }),
+  projectSummary: (projectId) => request(`/api/ai/projects/${projectId}/summary`),
 };
 
 export const usersApi = {

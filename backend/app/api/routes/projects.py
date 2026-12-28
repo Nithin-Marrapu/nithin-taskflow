@@ -2,16 +2,17 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import AdminUser, CurrentUser, DbSession
 from app.api.routes.tasks import task_filters
 from app.core.exceptions import NotFoundError
 from app.models import ProjectStatus
+from app.schemas.charts import BurndownOut
 from app.schemas.common import Page
 from app.schemas.project import ProjectCreate, ProjectOut, ProjectUpdate
 from app.schemas.task import TaskCreate, TaskFilters, TaskOut
-from app.services import ProjectService, TaskService
+from app.services import ChartService, ProjectService, TaskService
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
@@ -70,3 +71,14 @@ def list_project_tasks(
 def create_task(project_id: int, data: TaskCreate, db: DbSession, admin: AdminUser):
     """Create a task in this project and optionally assign it to an employee."""
     return TaskService(db).create(project_id, data, actor=admin)
+
+
+@router.get("/{project_id}/burndown", response_model=BurndownOut)
+def project_burndown(
+    project_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    days: Annotated[int, Query(ge=7, le=90, description="How many days back")] = 30,
+):
+    """Open tasks left per day (burndown chart), with an ideal line to the deadline."""
+    return ChartService(db).burndown(project_id, user, days=days)

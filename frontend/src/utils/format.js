@@ -47,3 +47,16 @@ export function initials(name = "") {
     .map((part) => part[0].toUpperCase())
     .join("");
 }
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago" — for notifications and comments. */
+export function timeAgo(value) {
+  if (!value) return "";
+  // The API sends UTC times; older rows may lack the "Z", so add it to read them as UTC.
+  const text = /[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`;
+  const seconds = Math.max(0, (Date.now() - new Date(text).getTime()) / 1000);
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
+  const days = Math.floor(seconds / 86400);
+  return days === 1 ? "yesterday" : `${days} days ago`;
+}

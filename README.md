@@ -45,11 +45,19 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 ### Extra mile
 | Feature | Why it matters |
 |---|---|
+| **Live updates ⚡** | A WebSocket (`/api/ws`) pushes changes to every open browser: when an admin assigns a task it appears on the employee's board instantly, no refresh. A green "Live" dot shows the connection, which reconnects by itself |
+| **Notifications 🔔** | Bell with unread count: task assigned to you, employee moved a task (for admins), comments, @mentions, due today/tomorrow and overdue reminders. Click one to open its task; "Mark all read" |
+| **Comments with @mentions 💬** | A discussion thread on every task. `@ravi` notifies Ravi (only people who can open the task), and comments appear live for everyone viewing it |
+| **AI helper ✨** | Type "Fix login bug, high priority, Ravi, due Friday" and get a filled-in task form to confirm. Projects get a written AI status summary. Works offline with built-in rules, or uses a local LLM through [Ollama](https://ollama.com) when `OLLAMA_URL` is set, falling back to the rules if it's unavailable |
+| **Charts 📈** | Dashboard: tasks created vs. completed per week. Project page: burndown chart with an "ideal pace to deadline" line. Plain SVG, no chart library |
+| **Calendar view 📅** | Every task on its due date, by month, coloured by priority, overdue in red |
+| **Export 📤** | Tasks (with the current filters) and the leaderboard download as CSV for Excel; dashboard and leaderboard have a print-friendly "Print / PDF" view. CSV cells are made formula-safe |
+| **Dark mode 🌙** | One click in the top bar; remembered per browser, follows the computer's setting by default |
 | **Two fully separate panels with JWT login** | Admin panel at `/admin/...` and Employee panel at `/employee/...`, each with its own menu and colour. An employee who opens an admin URL gets an "Access denied" page, and the API refuses them with 403 even with a valid token |
 | **Team leaderboard 🏆** | Points for completed tasks (high 3, medium 2, low 1, +1 if on time), a gold/silver/bronze podium, badges (Top performer, Always on time, High-priority hero), and week/month/all-time views. Both panels can see it |
 | **Kanban board for employees** | "My Board" lets employees drag a task from To Do → In Progress → Completed. The card moves instantly and is saved to the server; if saving fails it moves back |
 | **Database migrations (Alembic)** | Schema changes are versioned scripts applied automatically on start-up, so the database can change safely without losing data |
-| **Code-quality checks** | `ruff` lint and formatting, plus a 90% minimum test coverage (currently 96%), enforced in CI |
+| **Code-quality checks** | `ruff` lint and formatting, plus a 90% minimum test coverage (currently 95%), enforced in CI |
 | **Employee management** | Admins add people, edit them, and deactivate them (history is kept, login is blocked) |
 | **Task history (audit trail)** | Every create, assignment and status change is recorded: who, what, when |
 | **Overdue tracking** | Due dates, an overdue flag, an overdue filter and an overdue count on the dashboard |
@@ -59,7 +67,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | **Docker** | One command starts database, API and web app |
 | **GitHub Actions CI** | Lint, tests on SQLite, PostgreSQL and MySQL with coverage, frontend build and Docker build on every push |
 | **Auto-deploy to a VM from Git** | Optional `git push` → VM rebuilds and restarts the app ([guide](docs/DEPLOYMENT.md)) |
-| **84 automated tests** | Main flows, edge cases and permission rules |
+| **110 automated tests** | Main flows, edge cases, permission rules, live updates and the AI parser |
 
 ---
 
@@ -312,8 +320,18 @@ The OpenAPI file is saved at [docs/openapi.json](docs/openapi.json) and can be i
 | GET | `/api/tasks` | logged in | Search, filter, sort tasks (employees: only theirs) |
 | GET / PATCH / DELETE | `/api/tasks/{id}` | all / all* / admin | View / update / delete (*employees: status only) |
 | GET | `/api/tasks/{id}/activity` | logged in | Task history |
+| GET / POST | `/api/tasks/{id}/comments` | logged in | Read / add comments (@mentions notify people) |
+| GET | `/api/tasks/export.csv` | logged in | Tasks matching the filters, as CSV |
 | GET | `/api/dashboard` | logged in | Summary numbers |
+| GET | `/api/dashboard/trends?weeks=8` | logged in | Tasks created vs. completed per week |
+| GET | `/api/projects/{id}/burndown?days=30` | logged in | Burndown chart data with ideal line |
 | GET | `/api/leaderboard?period=week\|month\|all` | logged in | Ranked points, badges |
+| GET | `/api/leaderboard/export.csv` | logged in | Leaderboard as CSV |
+| GET | `/api/notifications` | logged in | Your notifications + unread count |
+| POST | `/api/notifications/{id}/read`, `/read-all` | logged in | Mark read |
+| POST | `/api/ai/task-draft` | admin | Sentence → filled-in task (not saved) |
+| GET | `/api/ai/projects/{id}/summary` | logged in | Written project status update |
+| WS | `/api/ws?token=<JWT>` | logged in | Live updates (task_changed, comment, notification) |
 | GET | `/api/health` | anyone | Health check |
 
 Example: high-priority tasks for employee 3 containing "login", newest first:
@@ -332,6 +350,9 @@ Full reference with examples: [docs/API.md](docs/API.md).
 | ![Project detail](docs/screenshots/04-project-detail.png) | ![My tasks](docs/screenshots/10-employee-my-tasks.png) |
 | ![Assign task](docs/screenshots/05-assign-task.png) | ![Access denied](docs/screenshots/11-employee-access-denied.png) |
 | ![Leaderboard](docs/screenshots/13-leaderboard.png) | ![Employee dashboard](docs/screenshots/09-employee-dashboard.png) |
+| ![AI quick add](docs/screenshots/14-ai-quick-add.png) | ![Live notifications](docs/screenshots/15-live-notifications.png) |
+| ![Weekly chart](docs/screenshots/17-dashboard-chart.png) | ![Comments with @mentions](docs/screenshots/16-comments-mentions.png) |
+| ![Burndown, AI summary, dark mode](docs/screenshots/18-burndown-ai-summary-dark.png) | ![Calendar](docs/screenshots/19-calendar.png) |
 
 More in [docs/screenshots](docs/screenshots).
 

@@ -15,6 +15,7 @@ import { Link, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 import BoardPage from "./pages/BoardPage.jsx";
+import CalendarPage from "./pages/CalendarPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import EmployeesPage from "./pages/EmployeesPage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
@@ -69,6 +70,7 @@ export default function App() {
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectDetailPage />} />
         <Route path="tasks" element={<TasksPage />} />
+        <Route path="calendar" element={<CalendarPage />} />
         <Route path="employees" element={<EmployeesPage />} />
         <Route path="leaderboard" element={<LeaderboardPage />} />
       </Route>
@@ -81,6 +83,7 @@ export default function App() {
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectDetailPage />} />
         <Route path="tasks" element={<TasksPage />} />
+        <Route path="calendar" element={<CalendarPage />} />
         <Route path="leaderboard" element={<LeaderboardPage />} />
       </Route>
 

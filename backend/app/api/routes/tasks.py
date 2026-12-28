@@ -1,15 +1,21 @@
-"""Task endpoints: list with filters, view, update (incl. status), delete, history."""
+"""Task endpoints: list with filters, CSV export, view, update (incl. status), delete, history, comments."""
 
+from dataclasses import replace
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.deps import AdminUser, CurrentUser, DbSession
 from app.models import TaskPriority, TaskStatus
+from app.schemas.collaboration import CommentCreate, CommentOut
 from app.schemas.common import Page
 from app.schemas.task import ActivityOut, SortOrder, TaskFilters, TaskOut, TaskSortField, TaskUpdate
-from app.services import TaskService
+from app.services import CommentService, TaskService
+from app.services.export_service import tasks_to_csv
+
+# Most rows one CSV export may contain (keeps a huge export from slowing the server).
+EXPORT_LIMIT = 5000
 
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
 
@@ -55,6 +61,18 @@ def list_tasks(db: DbSession, user: CurrentUser, filters: Annotated[TaskFilters,
     return Page(items=items, total=total)
 
 
+# Declared before "/{task_id}", otherwise FastAPI would read "export.csv" as a task id.
+@router.get("/export.csv", response_class=Response)
+def export_tasks_csv(db: DbSession, user: CurrentUser, filters: Annotated[TaskFilters, Depends(task_filters)]):
+    """
+    Download the tasks matching the current filters as a CSV file (opens in Excel).
+    Employees only get their own tasks, exactly like the list.
+    """
+    all_matching = replace(filters, limit=EXPORT_LIMIT, offset=0)
+    tasks, _total = TaskService(db).list_tasks(all_matching, viewer=user)
+    return csv_response(tasks_to_csv(tasks), "tasks.csv")
+
+
 @router.get("/{task_id}", response_model=TaskOut)
 def get_task(task_id: int, db: DbSession, user: CurrentUser):
     """One task. Employees get 404 for tasks that aren't theirs."""
@@ -80,3 +98,27 @@ def delete_task(task_id: int, db: DbSession, admin: AdminUser) -> None:
 def task_activity(task_id: int, db: DbSession, user: CurrentUser):
     """Who changed what on this task, newest first."""
     return TaskService(db).list_activity(task_id, viewer=user)
+
+
+@router.get("/{task_id}/comments", response_model=list[CommentOut])
+def list_comments(task_id: int, db: DbSession, user: CurrentUser):
+    """The discussion on a task, oldest first."""
+    return CommentService(db).list_comments(task_id, viewer=user)
+
+
+@router.post("/{task_id}/comments", response_model=CommentOut, status_code=status.HTTP_201_CREATED)
+def add_comment(task_id: int, data: CommentCreate, db: DbSession, user: CurrentUser):
+    """
+    Comment on a task. Mention people with @firstname (e.g. "@Ravi can you check?").
+    Mentioned people, the assignee and the task's creator are notified.
+    """
+    return CommentService(db).add(task_id, data.body, author=user)
+
+
+def csv_response(content: str, filename: str) -> Response:
+    """Send text as a downloadable CSV file. The BOM (\ufeff) makes Excel read accents correctly."""
+    return Response(
+        content="\ufeff" + content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

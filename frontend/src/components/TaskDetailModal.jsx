@@ -1,17 +1,110 @@
-/** Read-only view of one task with its full change history. */
-import { useEffect, useState } from "react";
+/**
+ * One task: its details, the comment thread (with @mentions) and its full history.
+ *
+ * New comments from other people appear by themselves: the server pushes a
+ * "comment" event and this dialog reloads the thread.
+ */
+import { useCallback, useEffect, useState } from "react";
 
 import { tasksApi } from "../api/index.js";
-import { formatDate, formatDateTime } from "../utils/format.js";
-import { Modal, PriorityBadge, StatusBadge } from "./ui.jsx";
+import { useLiveEvent } from "../live/LiveUpdates.jsx";
+import { formatDate, formatDateTime, initials, timeAgo } from "../utils/format.js";
+import { ErrorBox, Modal, PriorityBadge, StatusBadge } from "./ui.jsx";
 
-// Shows the task's details and loads its history when opened.
+// Splits "hi @ravi, see this" into text and @mention pieces (same rule as the backend).
+const MENTION_SPLIT = /(@[A-Za-z0-9._-]+)/g;
+
+/** Show a comment's text with @mentions highlighted. */
+function CommentText({ body }) {
+  return (
+    <p className="comment-body">
+      {body.split(MENTION_SPLIT).map((piece, index) =>
+        piece.startsWith("@") ? <span key={index} className="mention">{piece}</span> : piece,
+      )}
+    </p>
+  );
+}
+
+/** The discussion: list of comments plus a box to write a new one. */
+function Comments({ taskId, onPosted }) {
+  const [comments, setComments] = useState([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    tasksApi.comments(taskId).then(setComments).catch(() => setComments([]));
+  }, [taskId]);
+
+  useEffect(load, [load]);
+  // Someone else commented on this task: reload the thread.
+  useLiveEvent(["comment"], (event) => event.task_id === taskId && load());
+
+  const send = async (event) => {
+    event.preventDefault();
+    if (!draft.trim()) return;
+    setSending(true);
+    setError("");
+    try {
+      await tasksApi.addComment(taskId, draft.trim());
+      setDraft("");
+      load();
+      onPosted?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // Ctrl+Enter (or Cmd+Enter on a Mac) sends, like in chat apps.
+  const sendOnCtrlEnter = (event) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) send(event);
+  };
+
+  return (
+    <div className="comments">
+      {comments.map((comment) => (
+        <div key={comment.id} className="comment">
+          <span className="avatar avatar-small">{initials(comment.author_name || "?")}</span>
+          <div className="comment-main">
+            <div className="comment-meta">
+              <strong>{comment.author_name || "Removed user"}</strong>
+              <span className="muted small">{timeAgo(comment.created_at)}</span>
+            </div>
+            <CommentText body={comment.body} />
+          </div>
+        </div>
+      ))}
+      {comments.length === 0 && <p className="muted small">No comments yet. Start the discussion.</p>}
+
+      <form className="comment-form" onSubmit={send}>
+        <ErrorBox message={error} />
+        <textarea
+          rows={2}
+          maxLength={2000}
+          placeholder="Write a comment… use @name to mention someone (Ctrl+Enter to send)"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={sendOnCtrlEnter}
+        />
+        <button className="btn btn-primary btn-small" disabled={sending || !draft.trim()}>
+          {sending ? "Sending…" : "Comment"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+// Shows the task's details, comments and history.
 export default function TaskDetailModal({ task, onClose }) {
   const [activity, setActivity] = useState([]);
 
-  useEffect(() => {
+  const loadActivity = useCallback(() => {
     tasksApi.activity(task.id).then(setActivity).catch(() => setActivity([]));
   }, [task.id]);
+
+  useEffect(loadActivity, [loadActivity]);
 
   return (
     <Modal title={task.title} onClose={onClose} wide>
@@ -31,6 +124,9 @@ export default function TaskDetailModal({ task, onClose }) {
 
       <h3 className="section-title">Description</h3>
       <p className="description">{task.description || <span className="muted">No description.</span>}</p>
+
+      <h3 className="section-title">Comments</h3>
+      <Comments taskId={task.id} onPosted={loadActivity} />
 
       <h3 className="section-title">History</h3>
       <ul className="timeline">

@@ -10,11 +10,14 @@
  *
  * Filters (search, project, priority) work in the browser on the tasks
  * already loaded, so they are instant and dragging keeps working.
+ *
+ * Live: when an admin assigns or edits a task, the board reloads by itself.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { tasksApi } from "../api/index.js";
 import TaskDetailModal from "../components/TaskDetailModal.jsx";
+import { useLiveEvent } from "../live/LiveUpdates.jsx";
 import { EmptyState, ErrorBox, PriorityBadge } from "../components/ui.jsx";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS, formatDate } from "../utils/format.js";
 
@@ -100,12 +103,15 @@ export default function BoardPage() {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
 
   // The API only returns the logged-in employee's own tasks.
-  useEffect(() => {
+  const loadTasks = useCallback(() => {
     tasksApi
       .list({ limit: 200, sort_by: "priority", order: "desc" })
       .then((page) => setTasks(page.items))
       .catch((err) => setError(err.message));
   }, []);
+
+  useEffect(loadTasks, [loadTasks]);
+  useLiveEvent(["task_changed"], loadTasks); // a task was assigned, edited or moved somewhere else
 
   // Move a task to a new column: update the screen first, then save.
   const moveTask = async (taskId, newStatus) => {

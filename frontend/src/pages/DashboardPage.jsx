@@ -2,12 +2,16 @@
  * Dashboard: totals, task status breakdown and workload per employee.
  * Admins see the whole company; employees see their own numbers.
  * A project dropdown narrows every number to one project.
+ * Includes a weekly created-vs-completed chart, reloads live when tasks change,
+ * and can be printed / saved as PDF.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { dashboardApi, projectsApi } from "../api/index.js";
+import { WeeklyBarChart } from "../components/Charts.jsx";
 import { ErrorBox } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useLiveEvent } from "../live/LiveUpdates.jsx";
 
 /** One number card at the top of the dashboard. */
 function StatCard({ label, value, tone = "" }) {
@@ -52,17 +56,22 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
   const [projects, setProjects] = useState([]); // options for the project filter
   const [projectId, setProjectId] = useState(""); // "" = all projects
+  const [trend, setTrend] = useState([]); // weekly chart data
 
   // Project names for the dropdown (employees only see projects they have tasks in).
   useEffect(() => {
     projectsApi.list().then(setProjects).catch(() => {});
   }, []);
 
-  // Reload the numbers whenever the chosen project changes.
-  useEffect(() => {
+  // Load the numbers and the weekly chart for the chosen project (or all).
+  const load = useCallback(() => {
     setError("");
     dashboardApi.summary(projectId).then(setData).catch((err) => setError(err.message));
+    dashboardApi.trends(projectId).then(setTrend).catch(() => setTrend([]));
   }, [projectId]);
+
+  useEffect(load, [load]); // when the page opens or the project changes
+  useLiveEvent(["task_changed"], load); // and whenever any task changes
 
   if (error) return <ErrorBox message={error} />;
   if (!data) return <div className="page-loading">Loading dashboard…</div>;
@@ -89,6 +98,9 @@ export default function DashboardPage() {
             {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
           </select>
           {projectId && <button className="btn btn-ghost" onClick={() => setProjectId("")}>Clear</button>}
+          <button className="btn no-print" onClick={() => window.print()} title="Print, or choose “Save as PDF” in the print dialog">
+            🖨 Print / PDF
+          </button>
         </div>
       </div>
 
@@ -132,6 +144,11 @@ export default function DashboardPage() {
           <Legend />
         </section>
       </div>
+
+      <section className="card">
+        <h2>Created vs. completed (last 8 weeks)</h2>
+        <WeeklyBarChart points={trend} wide />
+      </section>
     </div>
   );
 }

@@ -3,18 +3,25 @@
  *
  * Each panel has its own links and its own colour, so it's always obvious
  * which panel you're in:
- *   Admin panel              → Dashboard, Projects, All Tasks, Employees, Leaderboard
- *   Employee panel           → Dashboard, My Board, My Projects, My Tasks, Leaderboard
+ *   Admin panel     → Dashboard, Projects, All Tasks, Calendar, Employees, Leaderboard
+ *   Employee panel  → Dashboard, My Board, My Projects, My Tasks, Calendar, Leaderboard
+ *
+ * The top bar has the live-connection dot, the 🔔 bell and the dark-mode switch.
  */
+import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext.jsx";
+import { useLiveStatus } from "../live/LiveUpdates.jsx";
 import { initials } from "../utils/format.js";
+import { applyTheme, savedTheme } from "../utils/theme.js";
+import NotificationBell from "./NotificationBell.jsx";
 
 const ADMIN_LINKS = [
   { path: "dashboard", label: "Dashboard", icon: "▦" },
   { path: "projects", label: "Projects", icon: "▤" },
   { path: "tasks", label: "All Tasks", icon: "✓" },
+  { path: "calendar", label: "Calendar", icon: "📅" },
   { path: "employees", label: "Employees", icon: "☺" },
   { path: "leaderboard", label: "Leaderboard", icon: "🏆" },
 ];
@@ -24,8 +31,34 @@ const EMPLOYEE_LINKS = [
   { path: "board", label: "My Board", icon: "▥" },
   { path: "projects", label: "My Projects", icon: "▤" },
   { path: "tasks", label: "My Tasks", icon: "✓" },
+  { path: "calendar", label: "Calendar", icon: "📅" },
   { path: "leaderboard", label: "Leaderboard", icon: "🏆" },
 ];
+
+// Small green/grey dot: green while live updates are connected.
+function LiveDot() {
+  const live = useLiveStatus();
+  return (
+    <span className={`live-dot ${live ? "on" : ""}`} title={live ? "Live updates on" : "Reconnecting…"}>
+      {live ? "Live" : "Offline"}
+    </span>
+  );
+}
+
+// Sun/moon button that switches light and dark mode.
+function ThemeToggle() {
+  const [theme, setTheme] = useState(savedTheme());
+  const toggle = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    setTheme(next);
+  };
+  return (
+    <button className="icon-btn" onClick={toggle} title="Switch light / dark mode" aria-label="Switch light or dark mode">
+      {theme === "dark" ? "☀️" : "🌙"}
+    </button>
+  );
+}
 
 // Sidebar + top bar; the current page is drawn where <Outlet /> is.
 export default function Layout() {
@@ -59,6 +92,11 @@ export default function Layout() {
           <span className={`role-pill ${isAdmin ? "role-pill-admin" : "role-pill-employee"}`}>
             {isAdmin ? "Administrator" : "Employee"}
           </span>
+          <div className="topbar-tools">
+            <LiveDot />
+            <ThemeToggle />
+            <NotificationBell />
+          </div>
           <div className="user-chip">
             <span className="avatar">{initials(user.full_name)}</span>
             <div>

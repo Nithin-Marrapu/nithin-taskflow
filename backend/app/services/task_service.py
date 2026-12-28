@@ -4,6 +4,10 @@ Business logic for tasks: create, assign, filter/search/sort, update status, del
 Permission rules (who can do what):
     Admin    → full control over every task.
     Employee → can only see tasks assigned to them, and can only change their status.
+
+After every change it also:
+    - creates notifications (assigned to you / an employee moved a task), and
+    - pushes a live "task_changed" event so open boards and lists refresh.
 """
 
 from datetime import date
@@ -12,10 +16,12 @@ from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import joinedload
 
 from app.core.exceptions import BusinessRuleError, NotFoundError, PermissionDeniedError
-from app.models import Task, TaskActivity, TaskPriority, TaskStatus, User, UserRole
+from app.core.realtime import hub
+from app.models import NotificationKind, Task, TaskActivity, TaskPriority, TaskStatus, User, UserRole
 from app.models.base import utcnow
 from app.schemas.task import SortOrder, TaskCreate, TaskFilters, TaskSortField, TaskUpdate
 from app.services.base import BaseService
+from app.services.notification_service import NotificationService, active_admin_ids
 from app.services.project_service import ProjectService
 
 # Priority is stored as text, so we map it to numbers to sort it correctly
@@ -34,6 +40,11 @@ STATUS_LABELS = {
 
 class TaskService(BaseService):
     """Create, list, update and delete tasks, applying the permission rules above."""
+
+    def __init__(self, db) -> None:
+        """Keep the session and a notifier that shares it (so both save in one commit)."""
+        super().__init__(db)
+        self.notifier = NotificationService(db)
 
     # --------------------------------- Reads ----------------------------------
     def get(self, task_id: int, viewer: User) -> Task:
@@ -103,9 +114,11 @@ class TaskService(BaseService):
         self._log(task, actor, "created", f"{actor.full_name} created this task")
         if assignee:
             self._log(task, actor, "assigned", f"Assigned to {assignee.full_name}")
+            self._notify_assigned(task, assignee, actor)
 
         self.db.commit()
         self.db.refresh(task)
+        self._send_live_updates(task)
         return task
 
     def update(self, task_id: int, data: TaskUpdate, actor: User) -> Task:
@@ -116,6 +129,7 @@ class TaskService(BaseService):
         their own tasks; anything else is refused with 403.
         """
         task = self.get(task_id, actor)
+        previous_assignee_id = task.assignee_id  # they must hear about it if the task moves away
         changes = data.model_dump(exclude_unset=True)
 
         if not actor.is_admin:
@@ -143,13 +157,16 @@ class TaskService(BaseService):
 
         self.db.commit()
         self.db.refresh(task)
+        self._send_live_updates(task, also_notify=previous_assignee_id)
         return task
 
     def delete(self, task_id: int, actor: User) -> None:
         """Delete a task (and its history). Admin only: checked by the route."""
         task = self.get(task_id, actor)
+        assignee_id = task.assignee_id
         self.db.delete(task)
         self.db.commit()
+        hub.publish([*active_admin_ids(self.db), assignee_id or 0], {"type": "task_changed", "task_id": task_id})
 
     # -------------------------------- Helpers ---------------------------------
     def _ensure_can_view(self, task: Task, viewer: User) -> None:
@@ -179,6 +196,11 @@ class TaskService(BaseService):
         task.status = new_status
         task.completed_at = utcnow() if new_status == TaskStatus.COMPLETED else None
         self._log(task, actor, "status_changed", f"{actor.full_name} moved it from {old_label} to {new_label}")
+        if not actor.is_admin:
+            # Admins want to know when employees make progress.
+            self.notifier.notify_admins(
+                NotificationKind.STATUS_CHANGED, f'{actor.full_name} moved "{task.title}" to {new_label}', task.id
+            )
 
     def _change_assignee(self, task: Task, assignee_id: int | None, actor: User) -> None:
         """Re-assign (or un-assign) a task and record it in the history."""
@@ -188,6 +210,24 @@ class TaskService(BaseService):
         task.assignee_id = assignee.id if assignee else None
         message = f"Assigned to {assignee.full_name}" if assignee else "Unassigned"
         self._log(task, actor, "assigned", f"{message} by {actor.full_name}")
+        if assignee:
+            self._notify_assigned(task, assignee, actor)
+
+    def _notify_assigned(self, task: Task, assignee: User, actor: User) -> None:
+        """Tell an employee a task was assigned to them (not if they assigned it themselves)."""
+        if assignee.id != actor.id:
+            self.notifier.notify(
+                assignee.id, NotificationKind.ASSIGNED, f'{actor.full_name} assigned you "{task.title}"', task.id
+            )
+
+    def _send_live_updates(self, task: Task, also_notify: int | None = None) -> None:
+        """
+        After saving: refresh the bell of everyone notified, and tell every
+        screen that shows this task (admins, its assignee, its old assignee) to reload.
+        """
+        self.notifier.send_live_updates()
+        audience = [*active_admin_ids(self.db), task.assignee_id or 0, also_notify or 0]
+        hub.publish(audience, {"type": "task_changed", "task_id": task.id})
 
     def _log(self, task: Task, actor: User, action: str, message: str) -> None:
         """Add one line to the task's history (saved with the same commit)."""

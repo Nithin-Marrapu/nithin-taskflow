@@ -111,3 +111,27 @@ After login each user is sent to their own panel. This is the visible layer only
 
 One `TaskList` component serves three screens (a project's tasks, admin "All tasks", employee
 "My tasks"). The API returns only an employee's own tasks, so the component doesn't need special logic.
+
+## Live updates, notifications and the AI helper
+
+```
+Browser ──WebSocket /api/ws?token=JWT──► RealtimeHub (app/core/realtime.py)
+   ▲                                          ▲
+   │ {"type": "task_changed", "task_id": 5}  │ hub.publish([user ids], event)
+   │                                          │
+   └── reloads the board / list / bell   TaskService / CommentService (after commit)
+```
+
+- **Who gets an event:** all admins, the task's assignee and its previous assignee. Comments also reach anyone
+  viewing that task, and notification events reach only the people notified.
+- **Thread safety:** routes are sync functions running in worker threads; WebSockets live on the event loop.
+  `publish` hands each event to the loop with `call_soon_threadsafe`.
+- **Scaling note:** connections are held in this process's memory, so this suits one backend process.
+  With several processes, put Redis pub/sub between them (each process subscribes and forwards to its sockets).
+- **Notifications** are rows in the `notifications` table, created in the same commit as the change that caused
+  them. Due-date reminders are created when the user opens the bell, so no scheduler is needed.
+- **AI helper:** `AiService` parses sentences with regular expressions (always available) and, when `OLLAMA_URL`
+  is set, asks a local LLM. LLM answers are validated against real data (real active employee, date not in the
+  past, valid priority) and nothing is saved until a person confirms the form.
+- **Charts** are computed in Python from `created_at` / `completed_at`, because grouping by week differs between
+  PostgreSQL, MySQL and SQLite. Only two columns per task are loaded.

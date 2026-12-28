@@ -1,13 +1,61 @@
-/** One project: its details and progress, plus its task table. */
+/**
+ * One project: details and progress, burndown chart, AI status summary,
+ * and the task table. Everything reloads live when a task changes.
+ */
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { projectsApi } from "../api/index.js";
+import { aiApi, projectsApi } from "../api/index.js";
+import { BurndownChart } from "../components/Charts.jsx";
 import ProjectFormModal from "../components/ProjectFormModal.jsx";
 import TaskList from "../components/TaskList.jsx";
 import { ErrorBox, ProgressBar, ProjectStatusBadge } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useLiveEvent } from "../live/LiveUpdates.jsx";
 import { formatDate } from "../utils/format.js";
+
+/** "✨ AI summary" card: a written status update, generated when asked. */
+function AiSummaryCard({ projectId }) {
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const generate = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      setSummary(await aiApi.projectSummary(projectId));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <section className="card">
+      <div className="card-header">
+        <h2>✨ AI status summary</h2>
+        <button className="btn btn-small no-print" onClick={generate} disabled={loading}>
+          {loading ? "Thinking…" : summary ? "Refresh" : "Generate"}
+        </button>
+      </div>
+      <ErrorBox message={error} />
+      {summary ? (
+        <>
+          <p className="ai-summary">{summary.summary}</p>
+          <ul className="ai-highlights">
+            {/* With the rules engine the summary is the first 3 facts, so only list the rest. */}
+            {summary.highlights.slice(summary.source === "rules" ? 3 : 0).map((line) => <li key={line}>{line}</li>)}
+          </ul>
+          <p className="muted small">Written by {summary.source === "ollama" ? "a local LLM (Ollama)" : "the built-in rules"}.</p>
+        </>
+      ) : (
+        !loading && <p className="muted">Click Generate for a quick written update you can paste into a stand-up or email.</p>
+      )}
+    </section>
+  );
+}
 
 // Reads the project id from the URL (/projects/:projectId).
 export default function ProjectDetailPage() {
@@ -17,13 +65,16 @@ export default function ProjectDetailPage() {
   const [project, setProject] = useState(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const [burndown, setBurndown] = useState(null);
 
-  // Fetch the project with its latest task counts.
+  // Fetch the project with its latest task counts, and its burndown chart.
   const loadProject = useCallback(() => {
     projectsApi.get(projectId).then(setProject).catch((err) => setError(err.message));
+    projectsApi.burndown(projectId).then(setBurndown).catch(() => setBurndown(null));
   }, [projectId]);
 
   useEffect(loadProject, [loadProject]);
+  useLiveEvent(["task_changed"], loadProject); // keep counts and chart current
 
   // Delete the project (and its tasks) after the user confirms.
   const deleteProject = async () => {
@@ -72,6 +123,14 @@ export default function ProjectDetailPage() {
           <div className="muted small">{project.progress_percent}% complete</div>
           <ProgressBar percent={project.progress_percent} />
         </div>
+      </div>
+
+      <div className="grid-2">
+        <section className="card">
+          <div className="card-header"><h2>Burndown (last 30 days)</h2></div>
+          {burndown ? <BurndownChart points={burndown.points} deadline={burndown.deadline} /> : <p className="muted">Loading chart…</p>}
+        </section>
+        <AiSummaryCard projectId={project.id} />
       </div>
 
       {/* When a task changes, reload the project so the counts above stay correct. */}

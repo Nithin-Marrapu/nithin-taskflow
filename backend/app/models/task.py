@@ -11,6 +11,7 @@ from app.models.base import TaskPriority, TaskStatus, TimestampMixin, enum_type
 
 if TYPE_CHECKING:
     from app.models.activity import TaskActivity
+    from app.models.comment import TaskComment
     from app.models.project import Project
     from app.models.user import User
 
@@ -45,6 +46,9 @@ class Task(TimestampMixin, Base):
     assignee: Mapped["User | None"] = relationship(back_populates="assigned_tasks", foreign_keys=[assignee_id])
     created_by: Mapped["User | None"] = relationship(foreign_keys=[created_by_id])
     activities: Mapped[list["TaskActivity"]] = relationship(
+        back_populates="task", cascade="all, delete-orphan", passive_deletes=True
+    )
+    comments: Mapped[list["TaskComment"]] = relationship(
         back_populates="task", cascade="all, delete-orphan", passive_deletes=True
     )
 

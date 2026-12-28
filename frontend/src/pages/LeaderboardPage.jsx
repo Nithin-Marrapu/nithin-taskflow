@@ -90,6 +90,9 @@ export default function LeaderboardPage() {
   const setFilter = (field) => (event) => setFilters({ ...filters, [field]: event.target.value });
   const hasFilters = filters.project_id !== "" || filters.job_title !== "";
 
+  // Download the leaderboard (same period and filters) as a CSV file.
+  const exportCsv = () => leaderboardApi.exportCsv(period, filters).catch((err) => setError(err.message));
+
   const entries = data?.entries ?? [];
   const hasScores = entries.some((e) => e.points > 0);
   // Podium order on screen: 2nd, 1st, 3rd (winner in the middle, raised).
@@ -127,6 +130,9 @@ export default function LeaderboardPage() {
           {jobTitles.map((title) => <option key={title} value={title}>{title}</option>)}
         </select>
         {hasFilters && <button className="btn btn-ghost" onClick={() => setFilters(EMPTY_FILTERS)}>Clear filters</button>}
+        <span className="toolbar-spacer" />
+        <button className="btn btn-small no-print" onClick={exportCsv}>⬇ Export CSV</button>
+        <button className="btn btn-small no-print" onClick={() => window.print()}>🖨 Print / PDF</button>
       </div>
 
       <ErrorBox message={error} />

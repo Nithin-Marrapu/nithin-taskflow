@@ -4,13 +4,17 @@
  *   - "All Tasks" for admins
  *   - "My Tasks" for employees (the API only returns their own tasks)
  *
- * Admins get Edit / Delete buttons; employees get a status dropdown on each row.
+ * Admins get Edit / Delete buttons and the "✨ Quick add with AI" box;
+ * everyone gets a status dropdown on each row and a CSV export button.
+ * The table reloads by itself when the server says a task changed (live updates).
  */
 import { useCallback, useEffect, useState } from "react";
 
 import { projectsApi, tasksApi, usersApi } from "../api/index.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useLiveEvent } from "../live/LiveUpdates.jsx";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS, formatDate } from "../utils/format.js";
+import AiQuickAdd from "./AiQuickAdd.jsx";
 import TaskDetailModal from "./TaskDetailModal.jsx";
 import TaskFormModal from "./TaskFormModal.jsx";
 import { EmptyState, ErrorBox, PriorityBadge, StatusBadge } from "./ui.jsx";
@@ -42,6 +46,8 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
   const [employees, setEmployees] = useState([]);
   const [projects, setProjects] = useState([]);
   const [editing, setEditing] = useState(null); // task being edited, or "new"
+  const [draft, setDraft] = useState(null); // AI-filled values for a new task
+  const [exporting, setExporting] = useState(false);
   const [viewing, setViewing] = useState(null); // task shown in the detail dialog
 
   // Employee names for the "Assignee" filter (admins only).
@@ -72,6 +78,27 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
     const timer = setTimeout(loadTasks, 250);
     return () => clearTimeout(timer);
   }, [loadTasks]);
+
+  // Someone (maybe in another browser) changed a task: reload so the table stays current.
+  useLiveEvent(["task_changed"], loadTasks);
+
+  // The AI helper returned a draft: open the task form with it filled in.
+  const openDraft = (aiDraft) => {
+    setDraft(aiDraft);
+    setEditing("new");
+  };
+
+  // Download the tasks matching the current filters as a CSV file.
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      await tasksApi.exportCsv({ ...filters, project_id: projectId || filters.project_id });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // Returns a change handler for one filter, e.g. setFilter("status").
   const setFilter = (field) => (event) => {
@@ -119,10 +146,17 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
     <section className="card">
       <div className="task-list-header">
         <h2>Tasks <span className="count">{result.total}</span></h2>
-        {isAdmin && projectId && (
-          <button className="btn btn-primary" onClick={() => setEditing("new")}>+ New task</button>
-        )}
+        <div className="header-actions">
+          <button className="btn btn-small no-print" onClick={exportCsv} disabled={exporting} title="Download as CSV (opens in Excel)">
+            {exporting ? "Exporting…" : "⬇ Export CSV"}
+          </button>
+          {isAdmin && (
+            <button className="btn btn-primary" onClick={() => { setDraft(null); setEditing("new"); }}>+ New task</button>
+          )}
+        </div>
       </div>
+
+      {isAdmin && <AiQuickAdd projectId={projectId} onDraft={openDraft} />}
 
       {/* ---------------- Search, filters and sorting ---------------- */}
       <div className="toolbar">
@@ -245,8 +279,9 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
         <TaskFormModal
           projectId={projectId}
           task={editing === "new" ? null : editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); refresh(); }}
+          draft={editing === "new" ? draft : null}
+          onClose={() => { setEditing(null); setDraft(null); }}
+          onSaved={() => { setEditing(null); setDraft(null); refresh(); }}
         />
       )}
       {viewing && <TaskDetailModal task={viewing} onClose={() => setViewing(null)} />}

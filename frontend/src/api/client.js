@@ -88,3 +88,23 @@ export function toQuery(params) {
   const text = query.toString();
   return text ? `?${text}` : "";
 }
+
+/**
+ * Download a file from the API (e.g. a CSV export) and save it in the browser.
+ * A normal <a href> can't send our login token, so we fetch it ourselves and
+ * hand the browser a temporary link to the downloaded data.
+ */
+export async function downloadFile(path, filename) {
+  const token = tokenStore.get();
+  const response = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new ApiError(response.status, readErrorMessage(data, response.status));
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
