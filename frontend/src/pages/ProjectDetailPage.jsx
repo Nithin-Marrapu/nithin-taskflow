@@ -2,7 +2,7 @@
  * One project: details and progress, burndown chart, AI status summary,
  * and the task table. Everything reloads live when a task changes.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { aiApi, projectsApi } from "../api/index.js";
@@ -12,6 +12,7 @@ import TaskList from "../components/TaskList.jsx";
 import { ErrorBox, ProgressBar, ProjectStatusBadge } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useLiveEvent } from "../live/LiveUpdates.jsx";
+import { confettiRain } from "../utils/effects.js";
 import { formatDate } from "../utils/format.js";
 
 /** "✨ AI summary" card: a written status update, generated when asked. */
@@ -36,11 +37,16 @@ function AiSummaryCard({ projectId }) {
     <section className="card">
       <div className="card-header">
         <h2>✨ AI status summary</h2>
-        <button className="btn btn-small no-print" onClick={generate} disabled={loading}>
+        <button className={`btn btn-small no-print ${loading ? "shimmer" : ""}`} onClick={generate} disabled={loading}>
           {loading ? "Thinking…" : summary ? "Refresh" : "Generate"}
         </button>
       </div>
       <ErrorBox message={error} />
+      {loading && !summary && (
+        <div className="ai-thinking" aria-label="The AI is writing">
+          <span /><span /><span />
+        </div>
+      )}
       {summary ? (
         <>
           <p className="ai-summary">{summary.summary}</p>
@@ -66,6 +72,7 @@ export default function ProjectDetailPage() {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [burndown, setBurndown] = useState(null);
+  const lastProgress = useRef(null); // to notice the moment a project reaches 100%
 
   // Fetch the project with its latest task counts, and its burndown chart.
   const loadProject = useCallback(() => {
@@ -74,6 +81,15 @@ export default function ProjectDetailPage() {
   }, [projectId]);
 
   useEffect(loadProject, [loadProject]);
+
+  // Celebrate when the project goes from under 100% to 100% while you're looking at it.
+  useEffect(() => {
+    if (!project) return;
+    if (lastProgress.current !== null && lastProgress.current < 100 && project.progress_percent === 100) {
+      confettiRain(`${project.name} is complete! 🎉`);
+    }
+    lastProgress.current = project.progress_percent;
+  }, [project]);
   useLiveEvent(["task_changed"], loadProject); // keep counts and chart current
 
   // Delete the project (and its tasks) after the user confirms.

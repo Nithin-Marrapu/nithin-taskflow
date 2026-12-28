@@ -100,3 +100,13 @@ def test_project_summary(client, admin_headers, project, make_task, employee, ot
     url = f"/api/ai/projects/{project['id']}/summary"
     assert client.get(url, headers=login(client, other_employee)).status_code == 404
     assert client.get(url, headers=login(client, employee)).status_code == 200
+
+
+def test_draft_guesses_the_project_from_the_persons_work(client, admin_headers, project, make_task, employee):
+    """No project in the sentence: use the project where the person has the most open tasks."""
+    make_task(project["id"], title="Existing work", assignee_id=employee.id)
+    first_name = employee.full_name.split()[0]
+    draft = client.post("/api/ai/task-draft", json={"text": f"Check logs, {first_name}"}, headers=admin_headers).json()
+    assert draft["project_id"] == project["id"]
+    nobody = client.post("/api/ai/task-draft", json={"text": "Check logs"}, headers=admin_headers).json()
+    assert nobody["project_id"] is None

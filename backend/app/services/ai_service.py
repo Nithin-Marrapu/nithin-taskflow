@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from urllib.request import Request, urlopen
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.config import get_settings
 from app.core.exceptions import NotFoundError
@@ -75,7 +75,8 @@ class AiService(BaseService):
                 parsed = _merge(parsed, llm_result, employees)
                 source = "ollama"
 
-        project = chosen_project or parsed.project
+        # No project named? Guess the one this person is busiest in (they can change it in the form).
+        project = chosen_project or parsed.project or self._busiest_project(parsed.assignee)
         return TaskDraft(
             title=parsed.title,
             priority=parsed.priority,
@@ -111,6 +112,19 @@ class AiService(BaseService):
         """People a task can be assigned to."""
         query = select(User).where(User.role == UserRole.EMPLOYEE, User.is_active.is_(True)).order_by(User.full_name)
         return list(self.db.scalars(query))
+
+    def _busiest_project(self, person: User | None) -> Project | None:
+        """The project where this person has the most open tasks (None if no person or no tasks)."""
+        if person is None:
+            return None
+        project_id = self.db.scalar(
+            select(Task.project_id)
+            .where(Task.assignee_id == person.id, Task.status != TaskStatus.COMPLETED)
+            .group_by(Task.project_id)
+            .order_by(func.count(Task.id).desc(), Task.project_id)
+            .limit(1)
+        )
+        return self.db.get(Project, project_id) if project_id else None
 
     def _project_tasks(self, project_id: int, viewer: User) -> list[Task]:
         """The project's tasks the viewer may see."""

@@ -62,7 +62,7 @@ export default function ProjectsPage() {
           hint={isAdmin ? "Create your first project to start adding tasks." : "You’ll see projects here once you’re assigned a task."}
         />
       ) : (
-        <div className="project-grid">
+        <div className="project-grid stagger">
           {projects.map((project) => (
             <Link key={project.id} to={`${panelPath}/projects/${project.id}`} className="card project-card">
               <div className="project-card-top">

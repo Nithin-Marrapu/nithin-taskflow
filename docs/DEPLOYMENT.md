@@ -1,4 +1,4 @@
-# Deploying TaskFlow to a local VM
+# Deploying Kairo to a local VM
 
 These steps host the app on an Ubuntu VM (for example on Nutanix AHV) so anyone on the network can open
 `http://<VM-IP>`. Examples use `172.16.8.33`; replace it with your VM's IP.

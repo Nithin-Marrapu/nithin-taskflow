@@ -3,6 +3,7 @@
  * Kept together because each one is only a few lines.
  */
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 import { PRIORITY_OPTIONS, PROJECT_STATUS_OPTIONS, STATUS_OPTIONS, labelFor } from "../utils/format.js";
 
@@ -56,7 +57,9 @@ export function Modal({ title, onClose, children, wide = false }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return (
+  // Rendered straight into <body> (a "portal"), so no parent's blur, transform or
+  // sticky header can trap the dialog: it always covers the whole screen.
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className={`modal ${wide ? "modal-wide" : ""}`} onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-header">
@@ -65,6 +68,7 @@ export function Modal({ title, onClose, children, wide = false }) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

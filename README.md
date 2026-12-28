@@ -1,4 +1,6 @@
-# TaskFlow — Project & Task Management
+# Kairo — Project & Task Management
+
+*The right task at the right time.* (Codebase and repository name: `taskflow`.)
 
 ![CI](https://github.com/Nithin-Marrapu/nithin-taskflow/actions/workflows/ci.yml/badge.svg)
 ![Tests](https://img.shields.io/badge/tests-84%20passing-brightgreen)

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { projectsApi, tasksApi, usersApi } from "../api/index.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useLiveEvent } from "../live/LiveUpdates.jsx";
+import { confettiFrom } from "../utils/effects.js";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS, formatDate } from "../utils/format.js";
 import AiQuickAdd from "./AiQuickAdd.jsx";
 import TaskDetailModal from "./TaskDetailModal.jsx";
@@ -118,10 +119,11 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
     onChanged?.();
   };
 
-  // Change a task's status straight from the table row.
-  const changeStatus = async (task, status) => {
+  // Change a task's status straight from the table row (confetti when it's completed 🎉).
+  const changeStatus = async (task, status, dropdown) => {
     try {
       await tasksApi.update(task.id, { status });
+      if (status === "completed") confettiFrom(dropdown);
       refresh();
     } catch (err) {
       setError(err.message);
@@ -220,7 +222,7 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
         />
       ) : (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table stagger-rows">
             <thead>
               <tr>
                 <th>Task</th>
@@ -244,7 +246,7 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
                   <td>
                     {/* Admins and the assigned employee can both change status right here. */}
                     <select className={`status-select status-${task.status}`} value={task.status}
-                      onChange={(e) => changeStatus(task, e.target.value)} aria-label="Change status">
+                      onChange={(e) => changeStatus(task, e.target.value, e.target)} aria-label="Change status">
                       {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </td>

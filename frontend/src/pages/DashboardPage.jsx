@@ -12,15 +12,22 @@ import { WeeklyBarChart } from "../components/Charts.jsx";
 import { ErrorBox } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useLiveEvent } from "../live/LiveUpdates.jsx";
+import useCountUp from "../utils/useCountUp.js";
 
-/** One number card at the top of the dashboard. */
+/** One number card at the top of the dashboard. The number counts up when it changes. */
 function StatCard({ label, value, tone = "" }) {
+  const shown = useCountUp(value);
   return (
     <div className={`stat-card ${tone}`}>
-      <div className="stat-value">{value}</div>
+      <div className="stat-value">{shown}</div>
       <div className="stat-label">{label}</div>
     </div>
   );
+}
+
+/** A number that counts up (for use inside text). */
+function CountUp({ value }) {
+  return useCountUp(value);
 }
 
 /** A single bar split into To Do / In Progress / Completed segments. */
@@ -104,7 +111,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="stat-grid">
+      <div className="stat-grid stagger">
         <StatCard label={isAdmin ? "Projects" : "My projects"} value={data.total_projects} />
         <StatCard label={isAdmin ? "Total tasks" : "My tasks"} value={data.total_tasks} />
         <StatCard label="Completed" value={data.completed_tasks} tone="tone-green" />
@@ -117,7 +124,7 @@ export default function DashboardPage() {
         <section className="card">
           <h2>Task status</h2>
           <div className="completion">
-            <span className="completion-value">{data.completion_rate}%</span>
+            <span className="completion-value"><CountUp value={data.completion_rate} />%</span>
             <span className="muted">of tasks completed</span>
           </div>
           <StackedBar todo={data.todo_tasks} inProgress={data.in_progress_tasks} completed={data.completed_tasks} />

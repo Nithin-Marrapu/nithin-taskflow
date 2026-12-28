@@ -4,7 +4,8 @@
  * Shows a red badge with the number of unread notifications. Click it to open
  * the list; click a notification to mark it read and open its task.
  * It reloads by itself whenever the server pushes a "notification" event,
- * so new messages appear without refreshing the page.
+ * so new messages appear without refreshing the page. When the unread count
+ * goes up, the bell shakes and the badge pops.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -27,11 +28,24 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState({ items: [], unread_count: 0 });
   const [viewing, setViewing] = useState(null); // task opened from a notification
+  const [ringing, setRinging] = useState(false); // true for a moment while the bell shakes
   const boxRef = useRef(null);
+  const lastUnread = useRef(null); // previous unread count, to spot new ones
 
   // Ask the server for the latest notifications (it also adds due-date reminders).
   const load = useCallback(() => {
-    notificationsApi.list().then(setData).catch(() => {});
+    notificationsApi
+      .list()
+      .then((result) => {
+        // Shake only when the count goes UP after the first load (not on page open).
+        if (lastUnread.current !== null && result.unread_count > lastUnread.current) {
+          setRinging(true);
+          setTimeout(() => setRinging(false), 1000);
+        }
+        lastUnread.current = result.unread_count;
+        setData(result);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(load, [load]); // once when the page opens
@@ -65,13 +79,16 @@ export default function NotificationBell() {
   return (
     <div className="bell" ref={boxRef}>
       <button
-        className="icon-btn"
+        className={`icon-btn ${ringing ? "bell-ring" : ""}`}
         onClick={() => setOpen(!open)}
         aria-label={`Notifications, ${data.unread_count} unread`}
         title="Notifications"
       >
         🔔
-        {data.unread_count > 0 && <span className="bell-count">{data.unread_count > 9 ? "9+" : data.unread_count}</span>}
+        {data.unread_count > 0 && (
+          // key = count, so the "pop" animation replays every time the number changes
+          <span key={data.unread_count} className="bell-count">{data.unread_count > 9 ? "9+" : data.unread_count}</span>
+        )}
       </button>
 
       {open && (

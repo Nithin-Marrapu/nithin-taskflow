@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     """All configurable values for the app, with safe defaults for local development."""
 
     # --- General ---
-    app_name: str = "TaskFlow"
+    app_name: str = "Kairo"
     environment: str = "development"  # development | production
 
     # --- Database ---

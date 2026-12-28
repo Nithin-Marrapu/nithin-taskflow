@@ -36,11 +36,11 @@ export default function LoginPage() {
     <div className="login-page">
       <form className="login-card" onSubmit={handleSubmit}>
         <div className="brand brand-large">
-          <span className="brand-mark">✓</span>
-          <span>TaskFlow</span>
+          <span className="brand-mark">K</span>
+          <span>Kairo</span>
         </div>
-        <p className="muted">Organise projects and track your team’s work.</p>
-        <div className="season-greeting">🎄 Merry Christmas from the TaskFlow team 🎄</div>
+        <p className="muted">The right task at the right time.</p>
+        <div className="season-greeting">🎄 Merry Christmas from the Kairo team 🎄</div>
 
         <ErrorBox message={error} />
 

@@ -33,7 +33,7 @@ export default function AiQuickAdd({ projectId = null, onDraft }) {
   };
 
   return (
-    <form className="ai-quick-add" onSubmit={submit}>
+    <form className={`ai-quick-add ${thinking ? "is-thinking" : ""}`} onSubmit={submit}>
       <span className="ai-spark" aria-hidden="true">✨</span>
       <input
         value={text}
@@ -42,7 +42,7 @@ export default function AiQuickAdd({ projectId = null, onDraft }) {
         maxLength={500}
         aria-label="Describe a task in plain English"
       />
-      <button className="btn btn-primary btn-small" disabled={thinking || text.trim().length < 3}>
+      <button className={`btn btn-primary btn-small ${thinking ? "shimmer" : ""}`} disabled={thinking || text.trim().length < 3}>
         {thinking ? "Thinking…" : "Create draft"}
       </button>
       {error && <span className="text-red small">{error}</span>}

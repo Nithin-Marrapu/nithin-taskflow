@@ -7,6 +7,8 @@
  * Both scale to the width of their card (SVG viewBox) and take their colours
  * from CSS classes, so they follow the light/dark theme automatically.
  * Hover any bar or point to see its exact numbers (SVG <title> tooltip).
+ * Animations (CSS): bars grow up from the axis one after another, and the
+ * burndown line draws itself from left to right.
  */
 
 // Drawing area inside the SVG, in viewBox units. The SVG is stretched to the
@@ -83,11 +85,11 @@ export function WeeklyBarChart({ points, wide = false }) {
           return (
             <g key={point.week_start}>
               <rect x={center - barWidth - 2} y={base - barHeight(point.created)} width={barWidth}
-                height={barHeight(point.created)} rx="3" className="bar-created">
+                height={barHeight(point.created)} rx="3" className="bar-created bar-grow" style={{ animationDelay: `${index * 60}ms` }}>
                 <title>{`Week of ${shortDate(point.week_start)}: ${point.created} created`}</title>
               </rect>
               <rect x={center + 2} y={base - barHeight(point.completed)} width={barWidth}
-                height={barHeight(point.completed)} rx="3" className="bar-completed">
+                height={barHeight(point.completed)} rx="3" className="bar-completed bar-grow" style={{ animationDelay: `${index * 60 + 30}ms` }}>
                 <title>{`Week of ${shortDate(point.week_start)}: ${point.completed} completed`}</title>
               </rect>
               <text x={center} y={HEIGHT - 12} textAnchor="middle" className="chart-label">{shortDate(point.week_start)}</text>
@@ -130,10 +132,11 @@ export function BurndownChart({ points, deadline, wide = false }) {
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="chart" role="img" aria-label="Burndown: open tasks left per day">
         <YAxis ticks={ticks} width={WIDTH} />
         {hasIdeal && <path d={linePath((p) => p.ideal)} className="line-ideal" />}
-        <path d={linePath((p) => p.remaining)} className="line-remaining" />
+        {/* pathLength="1" lets CSS draw the line from 0% to 100% of its length */}
+        <path d={linePath((p) => p.remaining)} className="line-remaining line-draw" pathLength="1" />
         {points.map((point, index) => (
           <g key={point.day}>
-            <circle cx={x(index)} cy={y(point.remaining)} r="3" className="dot-remaining">
+            <circle cx={x(index)} cy={y(point.remaining)} r="3" className="dot-remaining dot-pop" style={{ animationDelay: `${300 + index * 25}ms` }}>
               <title>{`${shortDate(point.day)}: ${point.remaining} open, ${point.completed} done`}</title>
             </circle>
             {index % labelEvery === 0 && (

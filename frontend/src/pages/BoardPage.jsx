@@ -11,13 +11,17 @@
  * Filters (search, project, priority) work in the browser on the tasks
  * already loaded, so they are instant and dragging keeps working.
  *
- * Live: when an admin assigns or edits a task, the board reloads by itself.
+ * Live: when an admin assigns or edits a task, the board reloads by itself,
+ * and cards that just arrived slide in with a glow.
+ * Effects: the card tilts while dragged, the column pulses on drop, and
+ * dropping into Completed fires confetti 🎉.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { tasksApi } from "../api/index.js";
 import TaskDetailModal from "../components/TaskDetailModal.jsx";
 import { useLiveEvent } from "../live/LiveUpdates.jsx";
+import { confetti } from "../utils/effects.js";
 import { EmptyState, ErrorBox, PriorityBadge } from "../components/ui.jsx";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS, formatDate } from "../utils/format.js";
 
@@ -33,18 +37,22 @@ function matchesFilters(task, filters) {
 }
 
 // One draggable card.
-function TaskCard({ task, onOpen }) {
+function TaskCard({ task, onOpen, isNew }) {
+  const [dragging, setDragging] = useState(false); // tilts the card while it's being dragged
+
   // Remember which task is being dragged, so the column knows what was dropped.
   const handleDragStart = (event) => {
     event.dataTransfer.setData("text/plain", String(task.id));
     event.dataTransfer.effectAllowed = "move";
+    setDragging(true);
   };
 
   return (
     <div
-      className={`board-card ${task.is_overdue ? "board-card-overdue" : ""}`}
+      className={`board-card ${task.is_overdue ? "board-card-overdue" : ""} ${dragging ? "is-dragging" : ""} ${isNew ? "card-new" : ""}`}
       draggable
       onDragStart={handleDragStart}
+      onDragEnd={() => setDragging(false)}
       onClick={() => onOpen(task)}
     >
       <div className="board-card-title">{task.title}</div>
@@ -60,8 +68,9 @@ function TaskCard({ task, onOpen }) {
 }
 
 // One column that cards can be dropped into.
-function BoardColumn({ status, label, tasks, onDropTask, onOpen }) {
+function BoardColumn({ status, label, tasks, onDropTask, onOpen, newIds }) {
   const [isOver, setIsOver] = useState(false); // highlight while a card hovers over it
+  const [pulse, setPulse] = useState(false); // short "thump" right after a drop
 
   // The browser only allows a drop if dragover calls preventDefault().
   const handleDragOver = (event) => {
@@ -73,12 +82,14 @@ function BoardColumn({ status, label, tasks, onDropTask, onOpen }) {
   const handleDrop = (event) => {
     event.preventDefault();
     setIsOver(false);
-    onDropTask(Number(event.dataTransfer.getData("text/plain")), status);
+    setPulse(true);
+    setTimeout(() => setPulse(false), 450);
+    onDropTask(Number(event.dataTransfer.getData("text/plain")), status, { x: event.clientX, y: event.clientY });
   };
 
   return (
     <section
-      className={`board-column column-${status} ${isOver ? "board-column-over" : ""}`}
+      className={`board-column column-${status} ${isOver ? "board-column-over" : ""} ${pulse ? "drop-pulse" : ""}`}
       onDragOver={handleDragOver}
       onDragLeave={() => setIsOver(false)}
       onDrop={handleDrop}
@@ -88,7 +99,7 @@ function BoardColumn({ status, label, tasks, onDropTask, onOpen }) {
         <span className="count">{tasks.length}</span>
       </header>
       <div className="board-column-body">
-        {tasks.map((task) => <TaskCard key={task.id} task={task} onOpen={onOpen} />)}
+        {tasks.map((task) => <TaskCard key={task.id} task={task} onOpen={onOpen} isNew={newIds.has(task.id)} />)}
         {tasks.length === 0 && <div className="board-empty">Drop tasks here</div>}
       </div>
     </section>
@@ -101,12 +112,25 @@ export default function BoardPage() {
   const [error, setError] = useState("");
   const [viewing, setViewing] = useState(null);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const knownIds = useRef(null); // task ids already on the board (null until the first load)
+  const [newIds, setNewIds] = useState(new Set()); // tasks that just arrived live: they glow
 
   // The API only returns the logged-in employee's own tasks.
   const loadTasks = useCallback(() => {
     tasksApi
       .list({ limit: 200, sort_by: "priority", order: "desc" })
-      .then((page) => setTasks(page.items))
+      .then((page) => {
+        // Anything not seen before (after the first load) has just arrived live.
+        if (knownIds.current) {
+          const arrived = new Set(page.items.filter((t) => !knownIds.current.has(t.id)).map((t) => t.id));
+          if (arrived.size) {
+            setNewIds(arrived);
+            setTimeout(() => setNewIds(new Set()), 2500);
+          }
+        }
+        knownIds.current = new Set(page.items.map((t) => t.id));
+        setTasks(page.items);
+      })
       .catch((err) => setError(err.message));
   }, []);
 
@@ -114,7 +138,7 @@ export default function BoardPage() {
   useLiveEvent(["task_changed"], loadTasks); // a task was assigned, edited or moved somewhere else
 
   // Move a task to a new column: update the screen first, then save.
-  const moveTask = async (taskId, newStatus) => {
+  const moveTask = async (taskId, newStatus, dropPoint) => {
     const task = tasks.find((t) => t.id === taskId);
     if (!task || task.status === newStatus) return;
 
@@ -124,6 +148,7 @@ export default function BoardPage() {
     try {
       const saved = await tasksApi.update(taskId, { status: newStatus });
       setTasks((current) => current.map((t) => (t.id === taskId ? saved : t)));
+      if (newStatus === "completed" && dropPoint) confetti(dropPoint.x, dropPoint.y); // 🎉
     } catch (err) {
       setTasks(previous); // undo the move if the server refused
       setError(`Could not move "${task.title}": ${err.message}`);
@@ -184,6 +209,7 @@ export default function BoardPage() {
               tasks={visibleTasks.filter((t) => t.status === option.value)}
               onDropTask={moveTask}
               onOpen={setViewing}
+              newIds={newIds}
             />
           ))}
         </div>

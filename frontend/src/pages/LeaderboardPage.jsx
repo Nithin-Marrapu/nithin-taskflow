@@ -6,11 +6,12 @@
  * - Full ranking table with badges; the logged-in employee's row is highlighted
  * - "How points work" so the scoring is transparent
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { leaderboardApi, projectsApi } from "../api/index.js";
 import { EmptyState, ErrorBox } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { goldBurst } from "../utils/effects.js";
 import { initials } from "../utils/format.js";
 
 const PERIODS = [
@@ -67,6 +68,7 @@ export default function LeaderboardPage() {
   const [error, setError] = useState("");
   const [projects, setProjects] = useState([]); // options for the project filter
   const [jobTitles, setJobTitles] = useState([]); // options for the job-title filter (sent by the API)
+  const podiumRef = useRef(null); // the podium, so gold can rain on the #1 card
 
   // Project names for the dropdown (employees only see projects they have tasks in).
   useEffect(() => {
@@ -85,6 +87,13 @@ export default function LeaderboardPage() {
       })
       .catch((err) => setError(err.message));
   }, [period, filters]);
+
+  // When results arrive, shower gold sparkles on the winner's card.
+  useEffect(() => {
+    if (!data?.entries?.some((e) => e.points > 0)) return undefined;
+    const timer = setTimeout(() => goldBurst(podiumRef.current?.querySelector(".podium-1")), 350);
+    return () => clearTimeout(timer);
+  }, [data]);
 
   // Returns a change handler for one filter, e.g. setFilter("job_title").
   const setFilter = (field) => (event) => setFilters({ ...filters, [field]: event.target.value });
@@ -147,7 +156,7 @@ export default function LeaderboardPage() {
       ) : (
         <>
           {/* ---------------- Podium ---------------- */}
-          <div className="podium">
+          <div className="podium" ref={podiumRef}>
             {podium.map((entry) => (
               <PodiumCard key={entry.user_id} entry={entry} place={placeOf(entry)} isMe={entry.user_id === user.id} />
             ))}
@@ -156,7 +165,7 @@ export default function LeaderboardPage() {
           {/* ---------------- Full ranking ---------------- */}
           <section className="card">
             <div className="table-wrap">
-              <table className="table">
+              <table className="table stagger-rows">
                 <thead>
                   <tr>
                     <th>Rank</th><th>Name</th><th>Points</th><th>Completed</th><th>On time</th><th>Badges</th>

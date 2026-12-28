@@ -6,13 +6,16 @@
  *   Admin panel     → Dashboard, Projects, All Tasks, Calendar, Employees, Leaderboard
  *   Employee panel  → Dashboard, My Board, My Projects, My Tasks, Calendar, Leaderboard
  *
- * The top bar has the live-connection dot, the 🔔 bell and the dark-mode switch.
+ * The top bar has the live-connection dot, the ✨ effects switch, the dark-mode
+ * switch and the 🔔 bell. Each page fades in out of a blur when you navigate,
+ * and gentle snow falls in the background (both only while effects are on).
  */
-import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext.jsx";
 import { useLiveStatus } from "../live/LiveUpdates.jsx";
+import { effectsEnabled, setEffectsEnabled } from "../utils/effects.js";
 import { initials } from "../utils/format.js";
 import { applyTheme, savedTheme } from "../utils/theme.js";
 import NotificationBell from "./NotificationBell.jsx";
@@ -60,17 +63,46 @@ function ThemeToggle() {
   );
 }
 
+// ✨ button that switches all animations on or off (saved per browser).
+function EffectsToggle() {
+  const [on, setOn] = useState(effectsEnabled());
+  const toggle = () => {
+    setEffectsEnabled(!on);
+    setOn(!on);
+  };
+  return (
+    <button
+      className={`icon-btn fx-toggle ${on ? "is-on" : ""}`}
+      onClick={toggle}
+      title={on ? "Turn animations off" : "Turn animations on"}
+      aria-label={on ? "Turn animations off" : "Turn animations on"}
+      aria-pressed={on}
+    >
+      ✨
+    </button>
+  );
+}
+
 // Sidebar + top bar; the current page is drawn where <Outlet /> is.
 export default function Layout() {
   const { user, isAdmin, panelPath, logout } = useAuth();
   const links = isAdmin ? ADMIN_LINKS : EMPLOYEE_LINKS;
+  const location = useLocation(); // a new key per page replays the entrance animation
+
+  // Put the panel colours on <body> too, so dialogs (rendered at body level) match the panel.
+  useEffect(() => {
+    document.body.classList.toggle("theme-admin", isAdmin);
+    document.body.classList.toggle("theme-employee", !isAdmin);
+    return () => document.body.classList.remove("theme-admin", "theme-employee");
+  }, [isAdmin]);
 
   return (
     <div className={`app-shell ${isAdmin ? "theme-admin" : "theme-employee"}`}>
+      <div className="snow-layer" aria-hidden="true" />
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">✓</span>
-          <span>TaskFlow</span>
+          <span className="brand-mark">K</span>
+          <span>Kairo</span>
         </div>
         <div className="panel-tag">{isAdmin ? "Admin panel" : "Employee panel"}</div>
         <nav>
@@ -94,6 +126,7 @@ export default function Layout() {
           </span>
           <div className="topbar-tools">
             <LiveDot />
+            <EffectsToggle />
             <ThemeToggle />
             <NotificationBell />
           </div>
@@ -107,7 +140,9 @@ export default function Layout() {
           </div>
         </header>
         <main className="content">
-          <Outlet />
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>
