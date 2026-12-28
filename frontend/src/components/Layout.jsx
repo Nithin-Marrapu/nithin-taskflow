@@ -7,7 +7,7 @@
  *   Employee panel  → Dashboard, My Board, My Projects, My Tasks, Calendar, Leaderboard
  *
  * The top bar has the live-connection dot, the ✨ effects switch, the dark-mode
- * switch and the 🔔 bell. Each page fades in out of a blur when you navigate,
+ * switch and the 🔔 bell. "✨ Ask Kairo" (bottom-right) opens the assistant. Each page fades in out of a blur when you navigate,
  * and gentle snow falls in the background (both only while effects are on).
  */
 import { useEffect, useState } from "react";
@@ -18,6 +18,8 @@ import { useLiveStatus } from "../live/LiveUpdates.jsx";
 import { effectsEnabled, setEffectsEnabled } from "../utils/effects.js";
 import { initials } from "../utils/format.js";
 import { applyTheme, savedTheme } from "../utils/theme.js";
+import AssistantPanel from "./AssistantPanel.jsx";
+import ErrorBoundary from "./ErrorBoundary.jsx";
 import NotificationBell from "./NotificationBell.jsx";
 
 const ADMIN_LINKS = [
@@ -26,6 +28,7 @@ const ADMIN_LINKS = [
   { path: "tasks", label: "All Tasks", icon: "✓" },
   { path: "calendar", label: "Calendar", icon: "📅" },
   { path: "employees", label: "Employees", icon: "☺" },
+  { path: "nutanix", label: "Nutanix Ops", icon: "🖥️" },
   { path: "leaderboard", label: "Leaderboard", icon: "🏆" },
 ];
 
@@ -144,6 +147,10 @@ export default function Layout() {
             <Outlet />
           </div>
         </main>
+        {/* If the assistant ever crashes, only the assistant disappears, not the page. */}
+        <ErrorBoundary>
+          <AssistantPanel />
+        </ErrorBoundary>
       </div>
     </div>
   );

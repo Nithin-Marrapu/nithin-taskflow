@@ -7,6 +7,8 @@ Run locally with:
 Interactive API docs are then at http://localhost:8000/docs
 """
 
+import asyncio
+import contextlib
 import logging
 from contextlib import asynccontextmanager
 
@@ -37,11 +39,33 @@ def prepare_database() -> None:
     logger.info("Database ready")
 
 
+async def prism_sync_loop(every_minutes: int) -> None:
+    """Background job: pull Prism Central alerts every few minutes (live mode only)."""
+    from app.services.infra_service import run_scheduled_sync
+
+    while True:
+        try:
+            # The sync uses normal (blocking) database code, so run it in a worker thread.
+            await asyncio.to_thread(run_scheduled_sync)
+        except Exception:  # never let one failed sync stop the loop
+            logger.exception("Prism sync failed")
+        await asyncio.sleep(every_minutes * 60)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Code that runs once when the server starts (before any request)."""
+    """Code that runs once when the server starts (before any request), and on shutdown."""
     prepare_database()
+    settings = get_settings()
+    sync_task = None
+    if not settings.prism_demo_mode and settings.prism_sync_minutes > 0:
+        sync_task = asyncio.create_task(prism_sync_loop(settings.prism_sync_minutes))
+        logger.info("Prism Central sync every %d min from %s", settings.prism_sync_minutes, settings.prism_url)
     yield
+    if sync_task:
+        sync_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await sync_task
 
 
 def create_app() -> FastAPI:

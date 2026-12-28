@@ -7,17 +7,22 @@ Relationships:
     Task 1 ──< TaskActivity (each task keeps its own change history)
     Task 1 ──< TaskComment  (a discussion thread on each task)
     User 1 ──< Notification (the messages behind the bell)
+    InfraAlert >── Task     (a Nutanix alert and the task created for it)
 """
 
 from app.models.activity import TaskActivity
 from app.models.base import ProjectStatus, TaskPriority, TaskStatus, UserRole
 from app.models.comment import TaskComment
+from app.models.infra_alert import AlertSeverity, AlertState, InfraAlert
 from app.models.notification import Notification, NotificationKind
 from app.models.project import Project
 from app.models.task import Task
 from app.models.user import User
 
 __all__ = [
+    "AlertSeverity",
+    "AlertState",
+    "InfraAlert",
     "Notification",
     "NotificationKind",
     "Project",

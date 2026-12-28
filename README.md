@@ -47,6 +47,8 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 ### Extra mile
 | Feature | Why it matters |
 |---|---|
+| **Kairo Assistant 🤖** | A chat panel on every page (**✨ Ask Kairo** or Ctrl+K): "What's due this week?", "What should I work on next?", "Summarize Client Portal", "Mark Upgrade AOS as done", "Create a task to verify backups for Karthik, Friday". It answers from real data with clickable task cards, and suggests changes as **Confirm** cards: nothing changes until you click. Uses Ollama's tool calling when available, built-in rules otherwise |
+| **Nutanix integration 🖥️** | Kairo connects to **Prism Central**: every open alert becomes a task, routed to the right engineer by job title (storage/VM → Cloud, host/CVM → Linux, upgrades/LCM → Cloud) and to whoever is least busy, with priority and due date from the severity. When Prism marks the alert resolved, the task closes itself. From any alert task you can **run a Calm/Self-Service runbook** (e.g. `NM_ListandCheck_VM`) and the result is posted as a comment. Admins get a **Nutanix Ops** page; the assistant answers "Any cluster issues today?". Works in **demo mode** with sample data until `PRISM_URL` is set |
 | **Live updates ⚡** | A WebSocket (`/api/ws`) pushes changes to every open browser: when an admin assigns a task it appears on the employee's board instantly, no refresh. A green "Live" dot shows the connection, which reconnects by itself |
 | **Notifications 🔔** | Bell with unread count: task assigned to you, employee moved a task (for admins), comments, @mentions, due today/tomorrow and overdue reminders. Click one to open its task; "Mark all read" |
 | **Comments with @mentions 💬** | A discussion thread on every task. `@ravi` notifies Ravi (only people who can open the task), and comments appear live for everyone viewing it |
@@ -69,7 +71,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | **Docker** | One command starts database, API and web app |
 | **GitHub Actions CI** | Lint, tests on SQLite, PostgreSQL and MySQL with coverage, frontend build and Docker build on every push |
 | **Auto-deploy to a VM from Git** | Optional `git push` → VM rebuilds and restarts the app ([guide](docs/DEPLOYMENT.md)) |
-| **110 automated tests** | Main flows, edge cases, permission rules, live updates and the AI parser |
+| **120 automated tests** | Main flows, edge cases, permission rules, live updates and the AI parser |
 
 ---
 
@@ -331,6 +333,14 @@ The OpenAPI file is saved at [docs/openapi.json](docs/openapi.json) and can be i
 | GET | `/api/leaderboard/export.csv` | logged in | Leaderboard as CSV |
 | GET | `/api/notifications` | logged in | Your notifications + unread count |
 | POST | `/api/notifications/{id}/read`, `/read-all` | logged in | Mark read |
+| POST | `/api/assistant/chat` | logged in | Kairo Assistant: answer + task cards + suggested actions |
+| GET | `/api/infra/status` | admin | Nutanix mode (demo/live), counts, last sync |
+| GET | `/api/infra/alerts` | admin | Alerts and the tasks made from them |
+| POST | `/api/infra/sync` | admin | Pull alerts from Prism Central now |
+| POST | `/api/infra/demo/alert` | admin | Demo mode only: raise one sample alert |
+| POST | `/api/infra/alerts/{id}/resolve` | admin | Mark an alert resolved (closes its task) |
+| GET | `/api/infra/runbooks` | logged in | Runbooks you can run |
+| POST | `/api/infra/tasks/{id}/runbook` | admin or assignee | Run a runbook for a task; result posted as a comment |
 | POST | `/api/ai/task-draft` | admin | Sentence → filled-in task (not saved) |
 | GET | `/api/ai/projects/{id}/summary` | logged in | Written project status update |
 | WS | `/api/ws?token=<JWT>` | logged in | Live updates (task_changed, comment, notification) |
@@ -355,6 +365,8 @@ Full reference with examples: [docs/API.md](docs/API.md).
 | ![AI quick add](docs/screenshots/14-ai-quick-add.png) | ![Live notifications](docs/screenshots/15-live-notifications.png) |
 | ![Weekly chart](docs/screenshots/17-dashboard-chart.png) | ![Comments with @mentions](docs/screenshots/16-comments-mentions.png) |
 | ![Burndown, AI summary, dark mode](docs/screenshots/18-burndown-ai-summary-dark.png) | ![Calendar](docs/screenshots/19-calendar.png) |
+| ![Nutanix alerts become tasks](docs/screenshots/20-nutanix-ops.png) | ![Run a runbook from a task](docs/screenshots/21-run-runbook.png) |
+| ![Assistant: cluster issues](docs/screenshots/22-assistant-cluster.png) | |
 
 More in [docs/screenshots](docs/screenshots).
 

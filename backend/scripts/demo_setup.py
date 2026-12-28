@@ -218,6 +218,18 @@ def add_comments(api: Api, admin_token: str, tasks: dict[str, dict], people: dic
     print(f"  + {added} comments with @mentions")
 
 
+def sync_nutanix_alerts(api: Api, admin_token: str) -> None:
+    """Pull Nutanix alerts (sample alerts in demo mode) so the Nutanix Ops page has data."""
+    status, result = api.call("POST", "/api/infra/sync", admin_token)
+    if status == 200:
+        print(
+            f"  + {result['created']} Nutanix alerts turned into tasks"
+            + (f" ({result['error']})" if result["error"] else "")
+        )
+    else:
+        print("  - Nutanix sync skipped (this server version has no /api/infra)")
+
+
 def main() -> None:
     """Run every step in order and print a short summary."""
     parser = argparse.ArgumentParser(description="Fill Kairo with demo data through the API.")
@@ -236,6 +248,8 @@ def main() -> None:
     tasks = create_tasks(api, admin_token, projects, people)
     move_tasks_like_the_team(api, tasks, people)
     add_comments(api, admin_token, tasks, people)
+    print("Nutanix Ops:")
+    sync_nutanix_alerts(api, admin_token)
 
     print("\nDone. Log in as any person with password", DEMO_PASSWORD)
     for name, email, _title in PEOPLE.values():

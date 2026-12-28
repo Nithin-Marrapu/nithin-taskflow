@@ -56,6 +56,23 @@ export const notificationsApi = {
   markAllRead: () => request("/api/notifications/read-all", { method: "POST" }),
 };
 
+export const assistantApi = {
+  /** Send the conversation ([{role, content}, ...]); get {reply, tasks, actions, source}. */
+  chat: (messages) => request("/api/assistant/chat", { method: "POST", body: { messages } }),
+};
+
+export const infraApi = {
+  status: () => request("/api/infra/status"),
+  alerts: () => request("/api/infra/alerts"),
+  sync: () => request("/api/infra/sync", { method: "POST" }),
+  simulateAlert: () => request("/api/infra/demo/alert", { method: "POST" }),
+  resolve: (alertId) => request(`/api/infra/alerts/${alertId}/resolve`, { method: "POST" }),
+  runbooks: () => request("/api/infra/runbooks"),
+  /** Run a runbook from a task: variables = {vm_name: "web-01"}; the result is also posted as a comment. */
+  runRunbook: (taskId, runbookId, variables) =>
+    request(`/api/infra/tasks/${taskId}/runbook`, { method: "POST", body: { runbook_id: runbookId, variables } }),
+};
+
 export const aiApi = {
   /** Sentence → filled-in task (nothing saved). */
   draftTask: (text, projectId = null) =>

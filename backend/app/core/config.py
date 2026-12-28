@@ -47,10 +47,27 @@ class Settings(BaseSettings):
     ollama_model: str = "llama3.2"
     ollama_timeout_seconds: int = 20
 
+    # --- Nutanix Prism Central integration (optional) ---
+    # Leave PRISM_URL empty for DEMO MODE: realistic sample alerts and runbooks, no cluster needed.
+    # Real mode: PRISM_URL=https://172.16.0.252:9440 plus a service account that can read alerts
+    # and run runbooks. Prism usually has a self-signed certificate, hence PRISM_VERIFY_SSL=false.
+    prism_url: str = ""
+    prism_username: str = ""
+    prism_password: str = ""
+    prism_verify_ssl: bool = False
+    prism_timeout_seconds: int = 20
+    prism_alerts_path: str = "/api/monitoring/v4.0/serviceability/alerts"  # change if your PC uses v4.0.b1
+    prism_sync_minutes: int = 2  # how often new alerts are pulled in (0 = only when "Sync now" is clicked)
+
     # --- Demo data: sample employees, projects and tasks for a quick demo ---
     seed_demo_data: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def prism_demo_mode(self) -> bool:
+        """True when no Prism Central is configured: the integration uses sample data."""
+        return not self.prism_url
 
     @property
     def cors_origin_list(self) -> list[str]:

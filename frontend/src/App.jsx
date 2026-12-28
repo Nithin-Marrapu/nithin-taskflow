@@ -18,6 +18,7 @@ import BoardPage from "./pages/BoardPage.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import EmployeesPage from "./pages/EmployeesPage.jsx";
+import NutanixOpsPage from "./pages/NutanixOpsPage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import ProjectDetailPage from "./pages/ProjectDetailPage.jsx";
@@ -72,6 +73,7 @@ export default function App() {
         <Route path="tasks" element={<TasksPage />} />
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="employees" element={<EmployeesPage />} />
+        <Route path="nutanix" element={<NutanixOpsPage />} />
         <Route path="leaderboard" element={<LeaderboardPage />} />
       </Route>
 

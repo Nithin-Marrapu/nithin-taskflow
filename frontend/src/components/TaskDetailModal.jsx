@@ -1,12 +1,13 @@
 /**
- * One task: its details, the comment thread (with @mentions) and its full history.
+ * One task: its details, Nutanix runbooks, the comment thread (with @mentions) and its full history.
  *
  * New comments from other people appear by themselves: the server pushes a
  * "comment" event and this dialog reloads the thread.
  */
 import { useCallback, useEffect, useState } from "react";
 
-import { tasksApi } from "../api/index.js";
+import { infraApi, tasksApi } from "../api/index.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import { useLiveEvent } from "../live/LiveUpdates.jsx";
 import { formatDate, formatDateTime, initials, timeAgo } from "../utils/format.js";
 import { ErrorBox, Modal, PriorityBadge, StatusBadge } from "./ui.jsx";
@@ -96,8 +97,68 @@ function Comments({ taskId, onPosted }) {
   );
 }
 
+/**
+ * "Run runbook": pick a Nutanix Self-Service runbook, fill in its inputs, run it.
+ * The result is posted as a comment on the task (so the whole team sees what was done).
+ */
+function RunbookRunner({ taskId }) {
+  const [runbooks, setRunbooks] = useState([]);
+  const [chosenId, setChosenId] = useState("");
+  const [values, setValues] = useState({}); // input name → value, e.g. {vm_name: "web-01"}
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    infraApi.runbooks().then(setRunbooks).catch(() => setRunbooks([]));
+  }, []);
+
+  const chosen = runbooks.find((r) => r.id === chosenId);
+
+  const run = async (event) => {
+    event.preventDefault();
+    setRunning(true);
+    setError("");
+    setResult(null);
+    try {
+      setResult(await infraApi.runRunbook(taskId, chosenId, values));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  if (runbooks.length === 0) return null;
+  return (
+    <form className="runbook-runner" onSubmit={run}>
+      <select value={chosenId} onChange={(e) => { setChosenId(e.target.value); setValues({}); setResult(null); }} aria-label="Choose a runbook">
+        <option value="">Choose a runbook…</option>
+        {runbooks.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+      </select>
+      {chosen?.variables.map((name) => (
+        <input
+          key={name}
+          placeholder={name}
+          value={values[name] ?? ""}
+          onChange={(e) => setValues({ ...values, [name]: e.target.value })}
+          aria-label={name}
+        />
+      ))}
+      <button className={`btn btn-primary btn-small ${running ? "shimmer" : ""}`} disabled={!chosenId || running}>
+        {running ? "Running…" : "▶ Run"}
+      </button>
+      {chosen?.description && <div className="muted small runbook-desc">{chosen.description}</div>}
+      <ErrorBox message={error} />
+      {result && <div className={`runbook-result ${result.ok ? "ok" : "bad"}`}>{result.ok ? "✅" : "⚠️"} {result.summary}</div>}
+    </form>
+  );
+}
+
 // Shows the task's details, comments and history.
 export default function TaskDetailModal({ task, onClose }) {
+  const { user, isAdmin } = useAuth();
+  const canRunRunbooks = isAdmin || task.assignee?.id === user.id;
   const [activity, setActivity] = useState([]);
 
   const loadActivity = useCallback(() => {
@@ -124,6 +185,13 @@ export default function TaskDetailModal({ task, onClose }) {
 
       <h3 className="section-title">Description</h3>
       <p className="description">{task.description || <span className="muted">No description.</span>}</p>
+
+      {canRunRunbooks && (
+        <>
+          <h3 className="section-title">Nutanix runbooks</h3>
+          <RunbookRunner taskId={task.id} />
+        </>
+      )}
 
       <h3 className="section-title">Comments</h3>
       <Comments taskId={task.id} onPosted={loadActivity} />

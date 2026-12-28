@@ -2167,6 +2167,302 @@
           }
         }
       }
+    },
+    "/api/assistant/chat": {
+      "post": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Chat",
+        "description": "Answer the last message, using only data the user is allowed to see.",
+        "operationId": "chat_api_assistant_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantReply"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/infra/status": {
+      "get": {
+        "tags": [
+          "Nutanix integration"
+        ],
+        "summary": "Status",
+        "description": "Is Kairo connected to Prism Central (live) or using sample data (demo)?",
+        "operationId": "status_api_infra_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfraStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/infra/alerts": {
+      "get": {
+        "tags": [
+          "Nutanix integration"
+        ],
+        "summary": "Alerts",
+        "description": "Every alert seen, open first, with the task created for it.",
+        "operationId": "alerts_api_infra_alerts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InfraAlertOut"
+                  },
+                  "type": "array",
+                  "title": "Response Alerts Api Infra Alerts Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/infra/sync": {
+      "post": {
+        "tags": [
+          "Nutanix integration"
+        ],
+        "summary": "Sync",
+        "description": "Pull open alerts from Prism Central now (new ones become assigned tasks).",
+        "operationId": "sync_api_infra_sync_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/infra/demo/alert": {
+      "post": {
+        "tags": [
+          "Nutanix integration"
+        ],
+        "summary": "Simulate Alert",
+        "description": "Demo mode: raise one realistic Nutanix alert, as if Prism just reported it.",
+        "operationId": "simulate_alert_api_infra_demo_alert_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfraAlertOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/infra/alerts/{alert_id}/resolve": {
+      "post": {
+        "tags": [
+          "Nutanix integration"
+        ],
+        "summary": "Resolve Alert",
+        "description": "Mark an alert resolved and note it on its task.",
+        "operationId": "resolve_alert_api_infra_alerts__alert_id__resolve_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfraAlertOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/infra/runbooks": {
+      "get": {
+        "tags": [
+          "Nutanix integration"
+        ],
+        "summary": "Runbooks",
+        "description": "Self-Service runbooks that can be run from a task.",
+        "operationId": "runbooks_api_infra_runbooks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunbookOut"
+                  },
+                  "type": "array",
+                  "title": "Response Runbooks Api Infra Runbooks Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/infra/tasks/{task_id}/runbook": {
+      "post": {
+        "tags": [
+          "Nutanix integration"
+        ],
+        "summary": "Run Runbook",
+        "description": "Run a runbook from a task. Employees can only do this on their own tasks (others get 404).",
+        "operationId": "run_runbook_api_infra_tasks__task_id__runbook_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunbookRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunbookRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2239,6 +2535,137 @@
         ],
         "title": "AiTaskRequest",
         "description": "A task described in plain English, e.g. \"Fix login bug, high priority, Ravi, due Friday\"."
+      },
+      "AlertSeverity": {
+        "type": "string",
+        "enum": [
+          "critical",
+          "warning",
+          "info"
+        ],
+        "title": "AlertSeverity",
+        "description": "How bad Prism says the alert is. Decides the task priority."
+      },
+      "AlertState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "resolved"
+        ],
+        "title": "AlertState",
+        "description": "Whether Prism still reports the problem."
+      },
+      "AssistantAction": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "create_task",
+              "update_status"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label"
+        ],
+        "title": "AssistantAction",
+        "description": "Something the assistant suggests doing. Nothing happens until the person\nclicks Confirm; the browser then calls the normal API, with its normal checks."
+      },
+      "AssistantReply": {
+        "properties": {
+          "reply": {
+            "type": "string",
+            "title": "Reply"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskOut"
+            },
+            "type": "array",
+            "title": "Tasks",
+            "default": []
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantAction"
+            },
+            "type": "array",
+            "title": "Actions",
+            "default": []
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ollama",
+              "rules"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reply",
+          "source"
+        ],
+        "title": "AssistantReply",
+        "description": "The assistant's answer, plus the tasks it talked about and any suggested actions."
+      },
+      "AssistantRequest": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "title": "AssistantRequest",
+        "description": "The conversation so far; the last message is the new question."
       },
       "Body_login_api_auth_login_post": {
         "properties": {
@@ -2370,6 +2797,31 @@
         ],
         "title": "BurndownPoint",
         "description": "One day of a project's burndown chart."
+      },
+      "ChatMessage": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "ChatMessage",
+        "description": "One line of the conversation, as the browser keeps it."
       },
       "CommentCreate": {
         "properties": {
@@ -2556,6 +3008,154 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InfraAlertOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/AlertSeverity"
+          },
+          "entity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AlertState"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "first_seen": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Seen"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "external_id",
+          "title",
+          "severity",
+          "entity",
+          "state",
+          "task_id",
+          "assignee_name",
+          "first_seen",
+          "resolved_at"
+        ],
+        "title": "InfraAlertOut",
+        "description": "An alert and the task created for it."
+      },
+      "InfraStatus": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "prism_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prism Url"
+          },
+          "last_sync": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "open_alerts": {
+            "type": "integer",
+            "title": "Open Alerts"
+          },
+          "resolved_alerts": {
+            "type": "integer",
+            "title": "Resolved Alerts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "prism_url",
+          "last_sync",
+          "last_error",
+          "open_alerts",
+          "resolved_alerts"
+        ],
+        "title": "InfraStatus",
+        "description": "Connection status shown at the top of the Nutanix Ops page."
       },
       "LeaderboardEntry": {
         "properties": {
@@ -3033,6 +3633,93 @@
         "title": "ProjectUpdate",
         "description": "Every field is optional: only the ones sent are changed."
       },
+      "RunbookOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Variables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "variables"
+        ],
+        "title": "RunbookOut",
+        "description": "A runbook someone can run from a task."
+      },
+      "RunbookRequest": {
+        "properties": {
+          "runbook_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Runbook Id"
+          },
+          "variables": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Variables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runbook_id"
+        ],
+        "title": "RunbookRequest",
+        "description": "Run a runbook from a task, with values for its inputs (e.g. {\"vm_name\": \"web-01\"})."
+      },
+      "RunbookRunOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "summary",
+          "run_id"
+        ],
+        "title": "RunbookRunOut",
+        "description": "The result, also posted as a comment on the task."
+      },
       "SortOrder": {
         "type": "string",
         "enum": [
@@ -3041,6 +3728,36 @@
         ],
         "title": "SortOrder",
         "description": "Sort direction: ascending (A\u2192Z, oldest first) or descending."
+      },
+      "SyncResult": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "resolved": {
+            "type": "integer",
+            "title": "Resolved"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "resolved"
+        ],
+        "title": "SyncResult",
+        "description": "What one sync did."
       },
       "TaskCreate": {
         "properties": {

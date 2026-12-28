@@ -49,6 +49,16 @@ Open **http://172.16.8.33** from any machine on the network.
 
 If the VM has a firewall: `sudo ufw allow 80/tcp`.
 
+### Connect Kairo to Prism Central (optional)
+Add to `~/nithin-taskflow/.env` on the VM, then `docker compose up -d --build`:
+```
+PRISM_URL=https://172.16.0.252:9440
+PRISM_USERNAME=<service account>
+PRISM_PASSWORD=<password>
+```
+Check it from the VM: `curl -k -u USER https://172.16.0.252:9440/api/monitoring/v4.0/serviceability/alerts?\$limit=1`.
+If that returns 404, your Prism Central uses an older v4 path: set `PRISM_ALERTS_PATH=/api/monitoring/v4.0.b1/serviceability/alerts`.
+
 ## 4. Updating after code changes
 
 ```bash

@@ -180,6 +180,50 @@ dates (today, tomorrow, Friday, next week, in 3 days, 2027-01-15, 15/01/2027), e
 `source` is `"ollama"` when a local LLM answered (set `OLLAMA_URL`), otherwise `"rules"`. If Ollama is slow or down,
 the rules are used automatically.
 
+### Kairo Assistant
+`POST /assistant/chat` with the recent conversation (up to 20 messages, last one = the question):
+```json
+{"messages": [{"role": "user", "content": "What should I work on next?"}]}
+```
+→
+```json
+{"reply": "Start with \"Fix date picker bug\" (it's overdue). You have 3 open tasks.",
+ "tasks": [ /* TaskOut objects, up to 8, shown as cards */ ],
+ "actions": [{"kind": "update_status", "label": "Mark \"Fix date picker bug\" as In Progress",
+              "task_id": 8, "status": "in_progress", "draft": null}],
+ "source": "rules"}
+```
+Actions are only suggestions: `update_status` → the browser calls `PATCH /tasks/{id}` when the user confirms;
+`create_task` carries a `draft` (same shape as `/ai/task-draft`) that opens the task form. The assistant only sees
+what the user may see. With `OLLAMA_URL` set it uses Ollama's `/api/chat` with tool calling (tools: `find_tasks`,
+`next_tasks`, `project_summary`, `team_workload`, `propose_task`, `propose_status`); otherwise, or if Ollama fails,
+built-in rules answer and `source` is `"rules"`.
+
+### Nutanix integration
+Demo mode (no `PRISM_URL`) uses sample data; live mode calls Prism Central with basic auth.
+
+`POST /infra/sync` (admin) →
+```json
+{"new_alerts": 2, "resolved": 1, "mode": "live", "synced_at": "2026-12-28T11:05:00Z"}
+```
+Each new alert becomes a task in the **Nutanix Ops** project: title `[CRITICAL] <alert>`,
+critical → high priority due today, warning → medium due in 2 days, info → low due in 7 days. Alerts that Prism no
+longer lists as unresolved close their task (status `done`).
+
+`GET /infra/alerts` (admin) → list of `{id, external_id, title, severity, entity, state, task_id, assignee_name,
+first_seen, resolved_at}`.
+
+`POST /infra/tasks/{task_id}/runbook` (admin or the task's assignee):
+```json
+{"runbook_id": "rb-list-vms", "variables": {"vm_name": "db-01"}}
+```
+→ `{"ok": true, "summary": "SUCCESS: VM 'db-01' found (power state ON).", "runbook_name": "NM_ListandCheck_VM"}`.
+The run and its result are added to the task as a comment, so everyone watching sees it live.
+
+Prism endpoints used (live mode): `GET /api/monitoring/v4.0/serviceability/alerts` (filter `isResolved eq false`),
+`POST /api/nutanix/v3/runbooks/list`, `POST /api/nutanix/v3/runbooks/{uuid}/execute`,
+`GET /api/nutanix/v3/runbooks/runlogs/{id}`.
+
 ### Charts
 `GET /dashboard/trends?weeks=8&project_id=` → one row per week (Monday start), oldest first:
 `[{"week_start": "2026-12-21", "created": 3, "completed": 5}, ...]`

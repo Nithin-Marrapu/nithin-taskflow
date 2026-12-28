@@ -135,3 +135,29 @@ Browser ──WebSocket /api/ws?token=JWT──► RealtimeHub (app/core/realtim
   past, valid priority) and nothing is saved until a person confirms the form.
 - **Charts** are computed in Python from `created_at` / `completed_at`, because grouping by week differs between
   PostgreSQL, MySQL and SQLite. Only two columns per task are loaded.
+
+## Kairo Assistant
+
+`services/assistant_service.py` gives the assistant six tools (find tasks, next tasks, project summary, team workload,
+propose task, propose status). With Ollama, the model receives the question plus the tool descriptions, asks for tools
+by name, we run them **as the logged-in user** and send the results back (up to 4 rounds), then it writes a short answer.
+Without Ollama, regular-expression rules map common questions to the same tools. Tools that would change data only
+return **actions**; the user confirms and the browser calls the normal endpoints, so every permission check still applies.
+
+## Nutanix integration
+
+```
+Prism Central ──(REST, every 2 min)──► PrismClient ──► InfraService.sync() ──► Task + InfraAlert rows
+                                                                    │
+                                    notifications + live board ◄────┘
+Task details ──► "Run runbook" ──► InfraService.run_runbook() ──► PrismClient.run_runbook() ──► comment on the task
+```
+
+- `app/integrations/prism.py`: the only code that talks to Nutanix. `PrismClient` (real REST calls) and `DemoPrism`
+  (sample data) have the same methods, so `get_prism()` picks one and nothing else needs to know which.
+- `app/services/infra_service.py`: business rules. An alert is matched to a task by its Prism id (`external_id`), so a
+  sync never creates duplicates. The assignee is chosen by job-title keywords, then the fewest open tasks.
+- `app/main.py`: in live mode a background loop calls `sync()` every `PRISM_SYNC_MINUTES`. The blocking HTTP calls run in
+  a worker thread (`asyncio.to_thread`) so the API stays responsive.
+- Credentials only live in `.env`; SSL verification is off by default because Prism usually has a self-signed certificate.
+
