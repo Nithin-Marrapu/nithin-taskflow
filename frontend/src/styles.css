@@ -143,6 +143,7 @@ input, select, textarea, button { font: inherit; color: inherit; }
 }
 .status-todo { background: var(--grey-soft); color: #525252; }
 .status-in_progress { background: var(--blue-soft); color: var(--blue); }
+.status-review { background: #ede9fe; color: #6d28d9; }
 .status-completed { background: var(--green-soft); color: var(--green); }
 .priority-high { background: var(--red-soft); color: var(--red); }
 .priority-medium { background: var(--amber-soft); color: var(--amber); }
@@ -240,6 +241,7 @@ input, select, textarea, button { font: inherit; color: inherit; }
 .stat-label { color: var(--muted); font-size: 13px; }
 .tone-green .stat-value { color: var(--green); }
 .tone-blue .stat-value { color: var(--blue); }
+.tone-purple .stat-value { color: #7c3aed; }
 .tone-amber .stat-value { color: var(--amber); }
 .tone-red .stat-value { color: var(--red); }
 .completion { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
@@ -248,6 +250,7 @@ input, select, textarea, button { font: inherit; color: inherit; }
 .stack-bar.empty { opacity: 0.6; }
 .seg-completed { background: var(--green); }
 .seg-in_progress { background: var(--blue); }
+.seg-review { background: #8b5cf6; }
 .seg-todo { background: #d4d4d4; }
 .legend { display: flex; gap: 16px; margin-top: 14px; font-size: 12px; color: var(--muted); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
@@ -472,6 +475,7 @@ html[data-theme="dark"][data-season="festive"] .theme-employee { --primary-soft:
    Kanban board (employee "My Board")
    ========================================================================= */
 .board { display: grid; grid-template-columns: repeat(3, minmax(240px, 1fr)); gap: 16px; align-items: start; }
+.board-4 { grid-template-columns: repeat(4, minmax(220px, 1fr)); overflow-x: auto; }
 .board-column {
   background: var(--grey-soft); border-radius: var(--radius); border: 2px dashed transparent;
   min-height: 420px; display: flex; flex-direction: column; transition: border-color 0.15s, background 0.15s;
@@ -483,6 +487,7 @@ html[data-theme="dark"][data-season="festive"] .theme-employee { --primary-soft:
 }
 .column-todo .board-column-header { border-bottom-color: #a8a29e; }
 .column-in_progress .board-column-header { border-bottom-color: var(--blue); }
+.column-review .board-column-header { border-bottom-color: #8b5cf6; }
 .column-completed .board-column-header { border-bottom-color: var(--green); }
 .board-column-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
 .board-card {
@@ -498,7 +503,11 @@ html[data-theme="dark"][data-season="festive"] .theme-employee { --primary-soft:
   border: 2px dashed var(--border); border-radius: 10px; padding: 24px; text-align: center;
   color: var(--muted); font-size: 13px;
 }
-@media (max-width: 860px) { .board { grid-template-columns: 1fr; } }
+/* Where a dragged card will land */
+.drop-line { height: 3px; border-radius: 3px; background: var(--accent, var(--primary)); margin: 2px 0 8px; }
+.board-column-body > div { display: flex; flex-direction: column; }
+@media (max-width: 1100px) { .board-4 { grid-template-columns: repeat(2, minmax(220px, 1fr)); } }
+@media (max-width: 860px) { .board, .board-4 { grid-template-columns: 1fr; } }
 
 /* =========================================================================
    Leaderboard

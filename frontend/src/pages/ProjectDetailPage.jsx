@@ -121,6 +121,9 @@ export default function ProjectDetailPage() {
           </div>
           <p className="muted">{project.description || "No description"}</p>
         </div>
+        <div className="header-actions">
+          <Link className="btn" to={`${panelPath}/board?project=${project.id}`}>▥ Board</Link>
+        </div>
         {isAdmin && (
           <div className="header-actions">
             <button className="btn" onClick={() => setEditing(true)}>Edit</button>
@@ -133,6 +136,7 @@ export default function ProjectDetailPage() {
         <div><div className="summary-value">{project.task_count}</div><div className="muted small">Tasks</div></div>
         <div><div className="summary-value">{project.todo_count}</div><div className="muted small">To do</div></div>
         <div><div className="summary-value">{project.in_progress_count}</div><div className="muted small">In progress</div></div>
+        <div><div className="summary-value">{project.review_count}</div><div className="muted small">In review</div></div>
         <div><div className="summary-value">{project.completed_count}</div><div className="muted small">Completed</div></div>
         <div><div className="summary-value">{formatDate(project.deadline)}</div><div className="muted small">Deadline</div></div>
         <div className="summary-progress">

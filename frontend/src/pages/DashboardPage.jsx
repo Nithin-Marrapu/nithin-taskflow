@@ -33,15 +33,16 @@ function CountUp({ value }) {
   return useCountUp(value);
 }
 
-/** A single bar split into To Do / In Progress / Completed segments. */
-function StackedBar({ todo, inProgress, completed }) {
-  const total = todo + inProgress + completed;
+/** A single bar split into To Do / In Progress / Review / Completed segments. */
+function StackedBar({ todo, inProgress, review = 0, completed }) {
+  const total = todo + inProgress + review + completed;
   if (total === 0) return <div className="stack-bar empty" />;
   // Each segment's width is its share of the total, as a percentage.
   const width = (count) => `${(count * 100) / total}%`;
   return (
     <div className="stack-bar">
       <div className="seg seg-completed" style={{ width: width(completed) }} title={`Completed: ${completed}`} />
+      <div className="seg seg-review" style={{ width: width(review) }} title={`Review: ${review}`} />
       <div className="seg seg-in_progress" style={{ width: width(inProgress) }} title={`In progress: ${inProgress}`} />
       <div className="seg seg-todo" style={{ width: width(todo) }} title={`To do: ${todo}`} />
     </div>
@@ -53,6 +54,7 @@ function Legend() {
   return (
     <div className="legend">
       <span><i className="dot seg-completed" /> Completed</span>
+      <span><i className="dot seg-review" /> Review</span>
       <span><i className="dot seg-in_progress" /> In progress</span>
       <span><i className="dot seg-todo" /> To do</span>
     </div>
@@ -120,6 +122,7 @@ export default function DashboardPage() {
         <StatCard label={isAdmin ? "Total tasks" : "My tasks"} value={data.total_tasks} />
         <StatCard label="Completed" value={data.completed_tasks} tone="tone-green" />
         <StatCard label="In progress" value={data.in_progress_tasks} tone="tone-blue" />
+        <StatCard label="In review" value={data.review_tasks} tone="tone-purple" />
         <StatCard label="Pending (to do)" value={data.todo_tasks} tone="tone-amber" />
         <StatCard label="Overdue" value={data.overdue_tasks} tone={data.overdue_tasks ? "tone-red" : ""} />
       </div>
@@ -133,7 +136,7 @@ export default function DashboardPage() {
             <span className="completion-value"><CountUp value={data.completion_rate} />%</span>
             <span className="muted">of tasks completed</span>
           </div>
-          <StackedBar todo={data.todo_tasks} inProgress={data.in_progress_tasks} completed={data.completed_tasks} />
+          <StackedBar todo={data.todo_tasks} inProgress={data.in_progress_tasks} review={data.review_tasks} completed={data.completed_tasks} />
           <Legend />
         </section>
 
@@ -147,7 +150,7 @@ export default function DashboardPage() {
                 <div key={row.user_id ?? "unassigned"} className="workload-row">
                   <div className="workload-name">{row.full_name}</div>
                   <div className="workload-bar" style={{ width: `${(row.total * 100) / maxLoad}%` }}>
-                    <StackedBar todo={row.todo} inProgress={row.in_progress} completed={row.completed} />
+                    <StackedBar todo={row.todo} inProgress={row.in_progress} review={row.review} completed={row.completed} />
                   </div>
                   <div className="workload-count">{row.total}</div>
                 </div>

@@ -3,6 +3,7 @@
 export const STATUS_OPTIONS = [
   { value: "todo", label: "To Do" },
   { value: "in_progress", label: "In Progress" },
+  { value: "review", label: "Review" },
   { value: "completed", label: "Completed" },
 ];
 
