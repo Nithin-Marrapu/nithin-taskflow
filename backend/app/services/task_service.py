@@ -184,8 +184,13 @@ class TaskService(BaseService):
         ProjectService.ensure_not_archived(task.project)
         assignee_id = task.assignee_id
         record_event(self.db, actor, "task.deleted", f'{actor.full_name} deleted task "{task.title}"')
+
+        from app.services.attachment_service import AttachmentService  # here to avoid a circular import
+
+        files = AttachmentService(self.db).storage_keys_for(task_id=task.id)
         self.db.delete(task)
         self.db.commit()
+        AttachmentService.remove_files(files)  # the rows went with the task; now remove the files
         hub.publish([*active_admin_ids(self.db), assignee_id or 0], {"type": "task_changed", "task_id": task_id})
 
     # -------------------------------- Helpers ---------------------------------

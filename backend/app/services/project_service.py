@@ -165,8 +165,13 @@ class ProjectService(BaseService):
         project = self.get(project_id)
         who = actor.full_name if actor else "An admin"
         record_event(self.db, actor, "project.deleted", f'{who} deleted project "{project.name}" and its tasks')
+
+        from app.services.attachment_service import AttachmentService  # here to avoid a circular import
+
+        files = AttachmentService(self.db).storage_keys_for(project_id=project.id)
         self.db.delete(project)
         self.db.commit()
+        AttachmentService.remove_files(files)  # rows went with the project; now remove the files
 
     # -------------------------------- Helpers ---------------------------------
     def _ensure_name_free(self, name: str, ignore_project_id: int | None = None) -> None:
