@@ -25,10 +25,12 @@ Employees log in to their own panel, see only their work and update its status.
 5. [Running the tests](#running-the-tests)
 6. [Project structure](#project-structure)
 7. [Database design](#database-design)
-8. [API](#api)
-9. [Screenshots](#screenshots)
-10. [Deployment, Git and CI](#deployment-git-and-ci)
-11. [Design decisions](#design-decisions)
+8. [How the AI assistant works (tool calling)](#how-the-ai-assistant-works-tool-calling)
+9. [How the Nutanix Prism integration works](#how-the-nutanix-prism-integration-works)
+10. [API](#api)
+11. [Screenshots](#screenshots)
+12. [Deployment, Git and CI](#deployment-git-and-ci)
+13. [Design decisions](#design-decisions)
 
 More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md) · [Deploying to a VM](docs/DEPLOYMENT.md)
 
@@ -67,7 +69,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | **Team leaderboard 🏆** | Points for completed tasks (high 3, medium 2, low 1, +1 if on time), a gold/silver/bronze podium, badges (Top performer, Always on time, High-priority hero), and week/month/all-time views. Both panels can see it |
 | **Kanban board for employees** | "My Board" lets employees drag a task from To Do → In Progress → Completed. The card moves instantly and is saved to the server; if saving fails it moves back |
 | **Database migrations (Alembic)** | Schema changes are versioned scripts applied automatically on start-up, so the database can change safely without losing data |
-| **Code-quality checks** | `ruff` lint and formatting, plus a 90% minimum test coverage (currently 95%), enforced in CI |
+| **Code-quality checks** | `ruff` lint and formatting, plus a 90% minimum test coverage, enforced in CI |
 | **Employee management** | Admins add people, edit them, and deactivate them (history is kept, login is blocked) |
 | **Task history (audit trail)** | Every create, assignment and status change is recorded: who, what, when |
 | **Overdue tracking** | Due dates, an overdue flag, an overdue filter and an overdue count on the dashboard |
@@ -77,7 +79,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | **Docker** | One command starts database, API and web app |
 | **GitHub Actions CI** | Lint, tests on SQLite, PostgreSQL and MySQL with coverage, frontend build and Docker build on every push |
 | **Auto-deploy to a VM from Git** | Optional `git push` → VM rebuilds and restarts the app ([guide](docs/DEPLOYMENT.md)) |
-| **120 automated tests** | Main flows, edge cases, permission rules, live updates and the AI parser |
+| **145 automated test runs** | Main flows, edge cases, permission rules, live updates, the AI parser and assistant, Prism sync, cluster health, Teams and the audit log |
 
 ---
 
@@ -93,7 +95,13 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | Auth | **JWT + bcrypt** | Stateless login tokens; passwords stored only as salted hashes |
 | Frontend | **React 18 + Vite** | Component-based UI, fast dev server, small production build |
 | Testing | **Pytest** | Simple tests with fixtures; a fresh database for every test |
+| Migrations | **Alembic** | Versioned schema changes, applied automatically on start-up |
+| Live updates | **WebSocket** (FastAPI) | The server pushes changes, so boards update without a refresh |
+| AI | **Ollama** (local LLM, e.g. `llama3.2`) | Tool calling on our own machine: company data never leaves the network, no API cost; built-in rules take over when it's off |
+| Nutanix | **Prism Central REST API** (v4 alerts/clusters/VMs, v3 runbooks) | Real alerts become tasks; runbooks run from a task |
+| Chat alerts | **Microsoft Teams Workflows webhook** | Alert cards go where the team already works; no extra app |
 | Delivery | **Docker Compose, nginx, GitHub Actions** | Same setup on a laptop, in CI and on a VM |
+| Code quality | **ruff, pytest-cov** | Consistent style and a 90% coverage floor, checked on every push |
 
 ---
 
@@ -313,6 +321,128 @@ alembic upgrade head
 
 ---
 
+## How the AI assistant works (tool calling)
+
+The assistant does **not** use RAG. Kairo's data is structured (tasks, people, dates, alerts), so the
+model is given **tools** that run exact, permission-checked database queries instead of searching text.
+Code: `backend/app/services/assistant_service.py`.
+
+### Setup
+```
+OLLAMA_URL=http://localhost:11434     # empty = rules only, no AI
+OLLAMA_MODEL=llama3.2                 # any model trained for tool calling (Llama 3.1/3.2, Qwen 2.5, Mistral)
+```
+
+### The tools the model can ask for (`TOOL_SPECS`)
+| Tool | What it does |
+|---|---|
+| `find_tasks` | Search visible tasks: overdue, due within N days, status, keyword, person |
+| `next_tasks` | The user's own open tasks in the order to do them |
+| `project_summary` | Progress, overdue and upcoming work for one project |
+| `team_workload` | Open tasks per person (admins only) |
+| `infra_alerts` | Open Nutanix alerts already synced from Prism, with their tasks |
+| `propose_task` | Prepare a new task — shown as a **Confirm** card, nothing is saved yet |
+| `propose_status` | Prepare a status change — shown as a **Confirm** card |
+
+Each tool is described with a name, a plain-English description and JSON-schema parameters.
+
+### What happens on one question
+```
+You: "What's overdue?"
+1. Kairo → Ollama  POST /api/chat  { system prompt, last 10 messages, tools: TOOL_SPECS }
+2. Ollama puts the tool list into the prompt with the model's chat template
+3. The model (fine-tuned for function calling) predicts a JSON call:
+      {"name": "find_tasks", "arguments": {"overdue": true}}
+   Ollama returns it as message.tool_calls
+4. Kairo (_run_tool) maps the name to a real Python method, keeps only allowed arguments,
+   and runs it on the database AS THE LOGGED-IN USER
+5. Kairo sends a short result back as a {"role": "tool"} message and calls Ollama again
+6. The model now answers in words: "You have 3 overdue tasks, the oldest is …"
+   The UI shows the answer plus the tasks as clickable cards
+```
+Steps 3–5 repeat at most **4 times** (`MAX_TOOL_ROUNDS`).
+
+### Why it's safe
+- **The model never executes anything** and never touches the database — it only names a tool.
+- **Unknown tools and extra arguments are ignored**; missing arguments return "needs more information".
+- **Permissions:** every tool runs with the user's own role, so employees only see their own work.
+- **Changes need a human:** `propose_*` tools only create a Confirm button.
+- **Minimal data to the model:** tools return titles, status and dates, at most a few tasks.
+- **Fallback:** if Ollama is off, slow (20 s timeout), missing the model or errors, a rule-based engine
+  answers the same questions. The feature never breaks.
+- **Local:** Ollama runs on our machine, so nothing leaves the network.
+
+### Other AI uses (`ai_service.py`)
+Quick-add ("fix storage alert for Faadil tomorrow, high") and project summaries use Ollama's
+`/api/generate` (JSON mode). Rules parse the text first; the AI result is merged on top. The morning
+brief's facts are always built by rules — Ollama only rewrites the opening line.
+
+---
+
+## How the Nutanix Prism integration works
+
+Kairo talks to Prism Central directly over REST. No AI is involved here. Code:
+`backend/app/integrations/prism.py` (API client) and `backend/app/services/infra_service.py` (logic).
+
+### Connection
+```
+PRISM_URL=https://<prism-central-ip>:9440   # empty = demo mode with sample data
+PRISM_USERNAME=<service account>
+PRISM_PASSWORD=<password>                   # only in .env, never in Git
+PRISM_VERIFY_SSL=false                      # Prism usually has a self-signed certificate
+PRISM_SYNC_MINUTES=2                        # 0 = only when "Sync now" is clicked
+```
+Requests use **HTTP Basic auth** with a 20-second timeout.
+
+### APIs used
+| Purpose | Call |
+|---|---|
+| Open alerts | `GET /api/monitoring/v4.0/serviceability/alerts?$filter=isResolved eq false&$limit=100` |
+| Clusters | `GET /api/clustermgmt/v4.0/config/clusters` |
+| VM totals | `GET /api/vmm/v4.0/ahv/config/vms?$limit=1` (reads only the total count) |
+| List runbooks | `POST /api/nutanix/v3/runbooks/list` |
+| Run a runbook | `POST /api/nutanix/v3/runbooks/{id}/execute`, then poll `GET /api/nutanix/v3/runbooks/runlogs/{run_id}` |
+
+Paths are configurable in `.env` for other Prism Central versions.
+
+### Alert → task (the sync)
+A background loop in `main.py` runs `InfraService.sync()` every `PRISM_SYNC_MINUTES` (in a worker
+thread, so the API stays responsive); **Sync now** runs it on demand.
+
+```
+Prism alerts ──► new extId? ──no──► skip (already a task — no duplicates)
+                     │yes
+     severity → priority + due date   (critical → high, today · warning → medium, 2 days · info → low, 7 days)
+     keywords → team → least-busy person
+         lcm / upgrade / aos / firmware        → Cloud
+         disk / storage / cvm / host / node    → Linux, Cloud
+         vm / snapshot / runbook               → Automation, Cloud
+                     │
+     task in "Nutanix Ops" ─► bell + live board + Teams card + Activity log
+                     │
+     alert no longer in Prism ─► task resolved automatically, with a comment
+```
+
+### Cluster health card
+Reads clusters (skipping the Prism Central entry itself) and VM totals, cached for **60 seconds** so
+dashboard refreshes don't load Prism. Each part fails on its own: if VMs can't be read, clusters still
+show. A cluster is red with a critical alert, orange with others, green when healthy.
+
+### Runbooks
+From an alert task, **Run runbook** starts a Self-Service runbook with its variables, polls every
+2 seconds until it finishes, then posts the result as a comment and in the Activity log.
+
+### Real or demo — the adapter pattern
+`PrismClient` (real) and `DemoPrism` (sample data) have the same methods (`list_alerts`,
+`list_clusters`, `count_vms`, `list_runbooks`, `run_runbook`). `get_prism()` picks one based on
+`PRISM_URL`, so the rest of the code — and the tests — never care which is in use.
+
+### How the assistant sees alerts
+The `infra_alerts` tool reads alerts **already synced into the database** (at most a couple of minutes
+old), so chat questions never put load on Prism Central.
+
+---
+
 ## API
 
 Interactive docs are generated automatically: **`/docs`** (Swagger) and **`/redoc`**.
@@ -416,5 +546,5 @@ More in [docs/screenshots](docs/screenshots).
 - **Portable schema:** enums are stored as short strings with validation, so the same tables work on
   PostgreSQL, MySQL and SQLite.
 
-**Possible next steps:** comments on tasks, email notifications for
-new assignments, file attachments, and refresh tokens.
+**Possible next steps:** auto-escalation when an alert task stays open too long, SSO login,
+RAG search over runbooks and Nutanix KB articles, email notifications, file attachments, and refresh tokens.
