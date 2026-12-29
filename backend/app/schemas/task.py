@@ -47,6 +47,7 @@ class TaskOut(ApiModel):
     id: int
     project_id: int
     project_name: str
+    project_is_archived: bool = False  # read-only while the project is archived
     title: str
     description: str | None
     status: TaskStatus

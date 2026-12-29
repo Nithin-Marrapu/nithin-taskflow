@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     ollama_model: str = "llama3.2"
     ollama_timeout_seconds: int = 20
 
+    # --- Attachments (files on projects and tasks) ---
+    upload_dir: str = "uploads"  # folder for uploaded files; a Docker volume in production
+    max_upload_mb: int = 10  # largest file allowed, in megabytes
+
     # --- Nutanix Prism Central integration (optional) ---
     # Leave PRISM_URL empty for DEMO MODE: realistic sample alerts and runbooks, no cluster needed.
     # Real mode: PRISM_URL=https://172.16.0.252:9440 plus a service account that can read alerts

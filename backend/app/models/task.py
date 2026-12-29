@@ -63,6 +63,11 @@ class Task(TimestampMixin, Base):
         return self.project.name
 
     @property
+    def project_is_archived(self) -> bool:
+        """True when the task's project is archived (the task is then read-only)."""
+        return self.project.is_archived
+
+    @property
     def is_overdue(self) -> bool:
         """A task is overdue if it has a due date in the past and is not completed yet."""
         return self.due_date is not None and self.status != TaskStatus.COMPLETED and self.due_date < date.today()

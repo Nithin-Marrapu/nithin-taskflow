@@ -2,7 +2,7 @@
  * One function per API endpoint.
  * Pages call these instead of writing URLs by hand, so every URL lives in one place.
  */
-import { downloadFile, request, toQuery } from "./client.js";
+import { downloadFile, fetchFileUrl, request, toQuery } from "./client.js";
 
 export const authApi = {
   login: (email, password) => request("/api/auth/login", { method: "POST", form: { username: email, password } }),
@@ -115,4 +115,19 @@ export const briefApi = {
 export const teamsApi = {
   status: () => request("/api/teams/status"),
   test: () => request("/api/teams/test", { method: "POST" }),
+};
+
+/** Files on projects and tasks. `owner` is { taskId } or { projectId }. */
+export const attachmentsApi = {
+  list: ({ taskId, projectId }) =>
+    request(taskId ? `/api/tasks/${taskId}/attachments` : `/api/projects/${projectId}/attachments`),
+  upload: ({ taskId, projectId }, file) =>
+    request(taskId ? `/api/tasks/${taskId}/attachments` : `/api/projects/${projectId}/attachments`, {
+      method: "POST",
+      file,
+    }),
+  remove: (id) => request(`/api/attachments/${id}`, { method: "DELETE" }),
+  download: (attachment) => downloadFile(attachment.download_url, attachment.original_name),
+  /** A temporary blob: URL to show an image or PDF in the page. */
+  previewUrl: (attachment) => fetchFileUrl(`${attachment.download_url}?inline=true`),
 };

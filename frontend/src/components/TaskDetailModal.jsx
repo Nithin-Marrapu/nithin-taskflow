@@ -11,6 +11,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useLiveEvent } from "../live/LiveUpdates.jsx";
 import { formatDate, formatDateTime, initials, timeAgo } from "../utils/format.js";
 import { ErrorBox, Modal, PriorityBadge, StatusBadge } from "./ui.jsx";
+import AttachmentsPanel from "./AttachmentsPanel.jsx";
 
 // Splits "hi @ravi, see this" into text and @mention pieces (same rule as the backend).
 const MENTION_SPLIT = /(@[A-Za-z0-9._-]+)/g;
@@ -192,6 +193,19 @@ export default function TaskDetailModal({ task, onClose }) {
           <RunbookRunner taskId={task.id} />
         </>
       )}
+
+      {task.project_is_archived && (
+        <div className="info-box">🗄 This task's project is archived, so the task is read-only.</div>
+      )}
+
+      <h3 className="section-title">Files</h3>
+      {/* Admins and the person the task is assigned to can add files. */}
+      <AttachmentsPanel
+        owner={{ taskId: task.id }}
+        canUpload={isAdmin || task.assignee?.id === user.id}
+        readOnly={task.project_is_archived}
+        onChanged={loadActivity}
+      />
 
       <h3 className="section-title">Comments</h3>
       <Comments taskId={task.id} onPosted={loadActivity} />

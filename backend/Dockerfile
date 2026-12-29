@@ -21,7 +21,8 @@ COPY alembic.ini .
 COPY migrations ./migrations
 
 # 3. Run as a normal user, not root (basic container security)
-RUN useradd --create-home appuser
+#    The uploads folder (attachments) must belong to that user so it can write files there.
+RUN useradd --create-home appuser && mkdir -p /app/uploads && chown appuser /app/uploads
 USER appuser
 
 EXPOSE 8000
