@@ -6,6 +6,7 @@ from pydantic import Field
 
 from app.models.base import ProjectStatus
 from app.schemas.common import ApiModel
+from app.schemas.user import UserBrief
 
 
 class ProjectCreate(ApiModel):
@@ -36,9 +37,13 @@ class ProjectOut(ApiModel):
     deadline: date | None
     created_at: datetime
     updated_at: datetime
+    is_archived: bool = False
+    archived_at: datetime | None = None
+    archived_by: UserBrief | None = None  # who put it in the archive
 
     task_count: int = 0
     completed_count: int = 0
     in_progress_count: int = 0
+    review_count: int = 0
     todo_count: int = 0
     progress_percent: int = 0  # completed tasks as a share of all tasks, 0-100

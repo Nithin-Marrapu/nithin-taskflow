@@ -31,6 +31,9 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       DATABASE_URL: mysql+pymysql://${MYSQL_USER:-taskflow}:${MYSQL_PASSWORD:-taskflow}@db:3306/${MYSQL_DATABASE:-taskflow}?charset=utf8mb4
+    # Uploaded attachments live in a volume, so they survive rebuilds (like the database).
+    volumes:
+      - uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -45,3 +48,4 @@ services:
 
 volumes:
   mysql_data:
+  uploads:

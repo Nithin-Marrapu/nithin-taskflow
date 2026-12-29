@@ -47,6 +47,17 @@ def db() -> Generator[Session, None, None]:
         Base.metadata.drop_all(bind=test_engine)
 
 
+@pytest.fixture(autouse=True)
+def upload_folder(tmp_path, monkeypatch):
+    """Every test stores uploaded files in its own temporary folder."""
+
+    from app.core.config import get_settings
+
+    folder = tmp_path / "uploads"
+    monkeypatch.setattr(get_settings(), "upload_dir", str(folder))
+    return folder
+
+
 @pytest.fixture
 def client(db: Session) -> Generator[TestClient, None, None]:
     """An HTTP client for the app that uses the test database instead of the real one."""

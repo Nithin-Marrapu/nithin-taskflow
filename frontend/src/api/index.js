@@ -2,7 +2,7 @@
  * One function per API endpoint.
  * Pages call these instead of writing URLs by hand, so every URL lives in one place.
  */
-import { downloadFile, request, toQuery } from "./client.js";
+import { downloadFile, fetchFileUrl, request, toQuery } from "./client.js";
 
 export const authApi = {
   login: (email, password) => request("/api/auth/login", { method: "POST", form: { username: email, password } }),
@@ -29,6 +29,10 @@ export const projectsApi = {
   create: (data) => request("/api/projects", { method: "POST", body: data }),
   update: (id, data) => request(`/api/projects/${id}`, { method: "PATCH", body: data }),
   remove: (id) => request(`/api/projects/${id}`, { method: "DELETE" }),
+  /** Archive: kept with its tasks, hidden from active lists, read-only. Admins only. */
+  archive: (id) => request(`/api/projects/${id}/archive`, { method: "POST" }),
+  /** Bring an archived project back to the active list. Admins only. */
+  restore: (id) => request(`/api/projects/${id}/restore`, { method: "POST" }),
   burndown: (id, days = 30) => request(`/api/projects/${id}/burndown${toQuery({ days })}`),
 };
 
@@ -39,6 +43,10 @@ export const tasksApi = {
   get: (id) => request(`/api/tasks/${id}`),
   create: (projectId, data) => request(`/api/projects/${projectId}/tasks`, { method: "POST", body: data }),
   update: (id, data) => request(`/api/tasks/${id}`, { method: "PATCH", body: data }),
+  /** Kanban board: { columns: [{ status, label, tasks }] }, filtered by project / assignee / priority. */
+  board: (filters = {}) => request(`/api/tasks/board${toQuery(filters)}`),
+  /** Drag-and-drop: put a card in `status`, above `before_task_id` (null = bottom). */
+  move: (id, data) => request(`/api/tasks/${id}/move`, { method: "PATCH", body: data }),
   remove: (id) => request(`/api/tasks/${id}`, { method: "DELETE" }),
   activity: (id) => request(`/api/tasks/${id}/activity`),
   comments: (id) => request(`/api/tasks/${id}/comments`),
@@ -107,4 +115,35 @@ export const briefApi = {
 export const teamsApi = {
   status: () => request("/api/teams/status"),
   test: () => request("/api/teams/test", { method: "POST" }),
+};
+
+/** Files on projects and tasks. `owner` is { taskId } or { projectId }. */
+export const attachmentsApi = {
+  list: ({ taskId, projectId }) =>
+    request(taskId ? `/api/tasks/${taskId}/attachments` : `/api/projects/${projectId}/attachments`),
+  upload: ({ taskId, projectId }, file) =>
+    request(taskId ? `/api/tasks/${taskId}/attachments` : `/api/projects/${projectId}/attachments`, {
+      method: "POST",
+      file,
+    }),
+  remove: (id) => request(`/api/attachments/${id}`, { method: "DELETE" }),
+  download: (attachment) => downloadFile(attachment.download_url, attachment.original_name),
+  /** A temporary blob: URL to show an image or PDF in the page. */
+  previewUrl: (attachment) => fetchFileUrl(`${attachment.download_url}?inline=true`),
+};
+
+/** Issue tracking. */
+export const issuesApi = {
+  /** Issues across projects (or one, with project_id): { items, total, counts }. */
+  list: (filters = {}) => request(`/api/issues${toQuery(filters)}`),
+  forProject: (projectId, filters = {}) => request(`/api/projects/${projectId}/issues${toQuery(filters)}`),
+  create: (projectId, data) => request(`/api/projects/${projectId}/issues`, { method: "POST", body: data }),
+  get: (id) => request(`/api/issues/${id}`),
+  update: (id, data) => request(`/api/issues/${id}`, { method: "PATCH", body: data }),
+  /** Move along the lifecycle; `note` is added as a comment. */
+  setStatus: (id, status, note) => request(`/api/issues/${id}/status`, { method: "POST", body: { status, note } }),
+  comments: (id) => request(`/api/issues/${id}/comments`),
+  addComment: (id, body) => request(`/api/issues/${id}/comments`, { method: "POST", body: { body } }),
+  history: (id) => request(`/api/issues/${id}/history`),
+  remove: (id) => request(`/api/issues/${id}`, { method: "DELETE" }),
 };

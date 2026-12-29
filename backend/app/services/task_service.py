@@ -17,9 +17,19 @@ from sqlalchemy.orm import joinedload
 
 from app.core.exceptions import BusinessRuleError, NotFoundError, PermissionDeniedError
 from app.core.realtime import hub
-from app.models import NotificationKind, Task, TaskActivity, TaskPriority, TaskStatus, User, UserRole
+from app.models import NotificationKind, Project, Task, TaskActivity, TaskPriority, TaskStatus, User, UserRole
 from app.models.base import utcnow
-from app.schemas.task import SortOrder, TaskCreate, TaskFilters, TaskSortField, TaskUpdate
+from app.schemas.task import (
+    BoardColumn,
+    BoardOut,
+    SortOrder,
+    TaskCreate,
+    TaskFilters,
+    TaskMove,
+    TaskOut,
+    TaskSortField,
+    TaskUpdate,
+)
 from app.services.audit_service import record_event
 from app.services.base import BaseService
 from app.services.notification_service import NotificationService, active_admin_ids
@@ -35,6 +45,7 @@ PRIORITY_RANK = case(
 STATUS_LABELS = {
     TaskStatus.TODO: "To Do",
     TaskStatus.IN_PROGRESS: "In Progress",
+    TaskStatus.REVIEW: "Review",
     TaskStatus.COMPLETED: "Completed",
 }
 
@@ -96,6 +107,7 @@ class TaskService(BaseService):
     def create(self, project_id: int, data: TaskCreate, actor: User) -> Task:
         """Create a task inside a project and (optionally) assign it to an employee."""
         project = ProjectService(self.db).get(project_id)
+        ProjectService.ensure_not_archived(project)  # no new tasks in an archived project
         assignee = self._resolve_assignee(data.assignee_id)
 
         task = Task(
@@ -108,6 +120,7 @@ class TaskService(BaseService):
             assignee_id=assignee.id if assignee else None,
             created_by_id=actor.id,
             completed_at=utcnow() if data.status == TaskStatus.COMPLETED else None,
+            position=self._next_position(project.id, data.status),  # new cards go to the bottom
         )
         self.db.add(task)
         self.db.flush()  # gives the task its id before we log activity
@@ -130,6 +143,7 @@ class TaskService(BaseService):
         their own tasks; anything else is refused with 403.
         """
         task = self.get(task_id, actor)
+        ProjectService.ensure_not_archived(task.project)
         previous_assignee_id = task.assignee_id  # they must hear about it if the task moves away
         changes = data.model_dump(exclude_unset=True)
 
@@ -141,7 +155,10 @@ class TaskService(BaseService):
                 )
 
         if "status" in changes and changes["status"] is not None:
-            self._change_status(task, changes.pop("status"), actor)
+            new_status = changes.pop("status")
+            if new_status != task.status:
+                task.position = self._next_position(task.project_id, new_status)
+            self._change_status(task, new_status, actor)
         if "assignee_id" in changes:
             self._change_assignee(task, changes.pop("assignee_id"), actor)
 
@@ -164,13 +181,95 @@ class TaskService(BaseService):
     def delete(self, task_id: int, actor: User) -> None:
         """Delete a task (and its history). Admin only: checked by the route."""
         task = self.get(task_id, actor)
+        ProjectService.ensure_not_archived(task.project)
         assignee_id = task.assignee_id
         record_event(self.db, actor, "task.deleted", f'{actor.full_name} deleted task "{task.title}"')
+
+        from app.services.attachment_service import AttachmentService  # here to avoid a circular import
+
+        files = AttachmentService(self.db).storage_keys_for(task_id=task.id)
         self.db.delete(task)
         self.db.commit()
+        AttachmentService.remove_files(files)  # the rows went with the task; now remove the files
         hub.publish([*active_admin_ids(self.db), assignee_id or 0], {"type": "task_changed", "task_id": task_id})
 
     # -------------------------------- Helpers ---------------------------------
+    # ------------------------------ Kanban board ------------------------------
+    def board(
+        self,
+        viewer: User,
+        project_id: int | None = None,
+        assignee_id: int | None = None,
+        priority: TaskPriority | None = None,
+    ) -> BoardOut:
+        """
+        The Kanban board: four columns, each with its cards in board order.
+
+        Admins see every task (of one project, or all). Employees only ever see
+        their own tasks, whatever filters they pass.
+        """
+        if project_id is not None:
+            ProjectService(self.db).get(project_id)  # 404 if the project doesn't exist
+        filters = TaskFilters(project_id=project_id, priority=priority, assignee_id=assignee_id)
+        query = self._apply_filters(select(Task).options(joinedload(Task.assignee), joinedload(Task.project)), filters)
+        if not viewer.is_admin:
+            query = query.where(Task.assignee_id == viewer.id)
+        tasks = self.db.scalars(query.order_by(Task.position, Task.id)).unique().all()
+
+        columns = [
+            BoardColumn(
+                status=status,
+                label=STATUS_LABELS[status],
+                tasks=[TaskOut.model_validate(t) for t in tasks if t.status == status],
+            )
+            for status in TaskStatus
+        ]
+        return BoardOut(project_id=project_id, columns=columns)
+
+    def move(self, task_id: int, data: TaskMove, actor: User) -> Task:
+        """
+        Move a card to a column and/or a new place in it, and save it.
+
+        Permission: admins may move any card; employees only their own
+        (someone else's task is a 404, exactly like viewing it).
+        The card lands right above `before_task_id`, or at the bottom if that is null.
+        """
+        task = self.get(task_id, actor)
+        ProjectService.ensure_not_archived(task.project)
+        column = self._column(task.project_id, data.status, without=task.id)
+
+        insert_at = len(column)
+        if data.before_task_id is not None:
+            ids = [t.id for t in column]
+            if data.before_task_id not in ids:
+                raise BusinessRuleError("before_task_id must be another card in the same project and column")
+            insert_at = ids.index(data.before_task_id)
+        column.insert(insert_at, task)
+
+        self._change_status(task, data.status, actor)
+        # Renumber the whole column 0, 1, 2... so positions never collide or drift.
+        for position, card in enumerate(column):
+            card.position = position
+
+        self.db.commit()
+        self.db.refresh(task)
+        self._send_live_updates(task)
+        return task
+
+    def _column(self, project_id: int, status: TaskStatus, without: int | None = None) -> list[Task]:
+        """All cards of one project's column, top to bottom (optionally leaving one out)."""
+        query = select(Task).where(Task.project_id == project_id, Task.status == status)
+        if without is not None:
+            query = query.where(Task.id != without)
+        return list(self.db.scalars(query.order_by(Task.position, Task.id)))
+
+    def _next_position(self, project_id: int, status: TaskStatus) -> int:
+        """The position just below the last card of a column."""
+        highest = self.db.scalar(
+            select(func.max(Task.position)).where(Task.project_id == project_id, Task.status == status)
+        )
+        return 0 if highest is None else highest + 1
+
     def _ensure_can_view(self, task: Task, viewer: User) -> None:
         """Employees may only see tasks assigned to them."""
         if not viewer.is_admin and task.assignee_id != viewer.id:
@@ -198,22 +297,34 @@ class TaskService(BaseService):
         task.status = new_status
         task.completed_at = utcnow() if new_status == TaskStatus.COMPLETED else None
         self._log(task, actor, "status_changed", f"{actor.full_name} moved it from {old_label} to {new_label}")
+        message = f'{actor.full_name} moved "{task.title}" to {new_label}'
         if not actor.is_admin:
             # Admins want to know when employees make progress.
-            self.notifier.notify_admins(
-                NotificationKind.STATUS_CHANGED, f'{actor.full_name} moved "{task.title}" to {new_label}', task.id
-            )
+            self.notifier.notify_admins(NotificationKind.STATUS_CHANGED, message, task.id)
+        if task.assignee_id and task.assignee_id != actor.id:
+            # Someone else moved my task: I should know.
+            self.notifier.notify(task.assignee_id, NotificationKind.STATUS_CHANGED, message, task.id)
 
     def _change_assignee(self, task: Task, assignee_id: int | None, actor: User) -> None:
         """Re-assign (or un-assign) a task and record it in the history."""
         if assignee_id == task.assignee_id:
             return
         assignee = self._resolve_assignee(assignee_id)
+        previous_id = task.assignee_id
         task.assignee_id = assignee.id if assignee else None
         message = f"Assigned to {assignee.full_name}" if assignee else "Unassigned"
         self._log(task, actor, "assigned", f"{message} by {actor.full_name}")
         if assignee:
             self._notify_assigned(task, assignee, actor)
+        if previous_id and previous_id != actor.id:
+            # The person who had it hears that it moved on, so they stop working on it.
+            to_whom = f"to {assignee.full_name}" if assignee else "back to unassigned"
+            self.notifier.notify(
+                previous_id,
+                NotificationKind.UNASSIGNED,
+                f'{actor.full_name} moved "{task.title}" {to_whom}',
+                task.id,
+            )
 
     def _notify_assigned(self, task: Task, assignee: User, actor: User) -> None:
         """Tell an employee a task was assigned to them (not if they assigned it themselves)."""
@@ -244,6 +355,9 @@ class TaskService(BaseService):
         """Add a WHERE clause for every filter the user set."""
         if filters.project_id is not None:
             query = query.where(Task.project_id == filters.project_id)
+        else:
+            # Without a project chosen, tasks of archived projects stay out of lists and boards.
+            query = query.where(Task.project_id.in_(select(Project.id).where(Project.archived_at.is_(None))))
         if filters.status is not None:
             query = query.where(Task.status == filters.status)
         if filters.priority is not None:

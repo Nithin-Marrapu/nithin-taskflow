@@ -13,7 +13,9 @@ import { ErrorBox, ProgressBar, ProjectStatusBadge } from "../components/ui.jsx"
 import { useAuth } from "../context/AuthContext.jsx";
 import { useLiveEvent } from "../live/LiveUpdates.jsx";
 import { confettiRain } from "../utils/effects.js";
-import { formatDate } from "../utils/format.js";
+import { formatDate, formatDateTime } from "../utils/format.js";
+import AttachmentsPanel from "../components/AttachmentsPanel.jsx";
+import IssueList from "../components/IssueList.jsx";
 
 /** "✨ AI summary" card: a written status update, generated when asked. */
 function AiSummaryCard({ projectId }) {
@@ -92,6 +94,27 @@ export default function ProjectDetailPage() {
   }, [project]);
   useLiveEvent(["task_changed"], loadProject); // keep counts and chart current
 
+  // Archive: confirm first, because the project becomes read-only.
+  const archiveProject = async () => {
+    const open = project.task_count - project.completed_count;
+    const note = open ? ` Its ${open} open task(s) are kept but become read-only.` : "";
+    if (!window.confirm(`Archive "${project.name}"?${note} You can restore it any time.`)) return;
+    try {
+      setProject({ ...project, ...(await projectsApi.archive(project.id)) });
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  // Restore: back to the active list, editable again.
+  const restoreProject = async () => {
+    try {
+      setProject({ ...project, ...(await projectsApi.restore(project.id)) });
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   // Delete the project (and its tasks) after the user confirms.
   const deleteProject = async () => {
     const warning = project.task_count
@@ -121,18 +144,38 @@ export default function ProjectDetailPage() {
           </div>
           <p className="muted">{project.description || "No description"}</p>
         </div>
+        <div className="header-actions">
+          <Link className="btn" to={`${panelPath}/board?project=${project.id}`}>▥ Board</Link>
+        </div>
         {isAdmin && (
           <div className="header-actions">
-            <button className="btn" onClick={() => setEditing(true)}>Edit</button>
+            {project.is_archived ? (
+              <button className="btn btn-primary" onClick={restoreProject}>↩ Restore</button>
+            ) : (
+              <>
+                <button className="btn" onClick={() => setEditing(true)}>Edit</button>
+                <button className="btn" onClick={archiveProject}>🗄 Archive</button>
+              </>
+            )}
             <button className="btn btn-danger-ghost" onClick={deleteProject}>Delete</button>
           </div>
         )}
       </div>
 
+      {/* Archived: say who and when, and that nothing can change until it's restored. */}
+      {project.is_archived && (
+        <div className="info-box archive-banner">
+          🗄 <strong>Archived</strong> {formatDateTime(project.archived_at)}
+          {project.archived_by && ` by ${project.archived_by.full_name}`}. This project is read-only: tasks are kept,
+          but nothing can be added or changed{isAdmin ? " until you restore it." : "."}
+        </div>
+      )}
+
       <div className="card project-summary">
         <div><div className="summary-value">{project.task_count}</div><div className="muted small">Tasks</div></div>
         <div><div className="summary-value">{project.todo_count}</div><div className="muted small">To do</div></div>
         <div><div className="summary-value">{project.in_progress_count}</div><div className="muted small">In progress</div></div>
+        <div><div className="summary-value">{project.review_count}</div><div className="muted small">In review</div></div>
         <div><div className="summary-value">{project.completed_count}</div><div className="muted small">Completed</div></div>
         <div><div className="summary-value">{formatDate(project.deadline)}</div><div className="muted small">Deadline</div></div>
         <div className="summary-progress">
@@ -149,8 +192,15 @@ export default function ProjectDetailPage() {
         <AiSummaryCard projectId={project.id} />
       </div>
 
+      <IssueList projectId={project.id} readOnly={project.is_archived} />
+
+      <section className="card">
+        <div className="card-header"><h2>Project files</h2></div>
+        <AttachmentsPanel owner={{ projectId: project.id }} canUpload={isAdmin} readOnly={project.is_archived} />
+      </section>
+
       {/* When a task changes, reload the project so the counts above stay correct. */}
-      <TaskList projectId={project.id} onChanged={loadProject} />
+      <TaskList projectId={project.id} onChanged={loadProject} readOnly={project.is_archived} />
 
       {editing && (
         <ProjectFormModal

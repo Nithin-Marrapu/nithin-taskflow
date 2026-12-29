@@ -17,16 +17,17 @@ export default function ProjectsPage() {
   const [projects, setProjects] = useState(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [archived, setArchived] = useState(false); // false = active projects, true = the archive
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
 
   // Fetch projects matching the current search and status filter.
   const loadProjects = useCallback(() => {
     projectsApi
-      .list({ search, status })
+      .list({ search, status, archived: archived || undefined })
       .then(setProjects)
       .catch((err) => setError(err.message));
-  }, [search, status]);
+  }, [search, status, archived]);
 
   // Wait 300 ms after typing stops before searching, instead of calling the API on every key press.
   useEffect(() => {
@@ -44,6 +45,16 @@ export default function ProjectsPage() {
         {isAdmin && <button className="btn btn-primary" onClick={() => setShowForm(true)}>+ New project</button>}
       </div>
 
+      {/* Active / Archived switch */}
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={!archived} className={`tab ${!archived ? "tab-active" : ""}`} onClick={() => setArchived(false)}>
+          Active
+        </button>
+        <button role="tab" aria-selected={archived} className={`tab ${archived ? "tab-active" : ""}`} onClick={() => setArchived(true)}>
+          🗄 Archived
+        </button>
+      </div>
+
       <div className="toolbar">
         <input className="search" placeholder="Search projects…" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -58,7 +69,7 @@ export default function ProjectsPage() {
         <div className="page-loading">Loading projects…</div>
       ) : projects.length === 0 ? (
         <EmptyState
-          title="No projects found"
+          title={archived ? "The archive is empty" : "No projects found"}
           hint={isAdmin ? "Create your first project to start adding tasks." : "You’ll see projects here once you’re assigned a task."}
         />
       ) : (
@@ -67,13 +78,17 @@ export default function ProjectsPage() {
             <Link key={project.id} to={`${panelPath}/projects/${project.id}`} className="card project-card">
               <div className="project-card-top">
                 <h3>{project.name}</h3>
-                <ProjectStatusBadge status={project.status} />
+                {project.is_archived ? <span className="badge badge-archived">Archived</span> : <ProjectStatusBadge status={project.status} />}
               </div>
               <p className="muted clamp-2">{project.description || "No description"}</p>
               <ProgressBar percent={project.progress_percent} />
               <div className="project-meta">
                 <span>{project.completed_count}/{project.task_count} tasks done</span>
-                <span>Due {formatDate(project.deadline)}</span>
+                <span>
+                  {project.is_archived
+                    ? `Archived ${formatDate(project.archived_at)}${project.archived_by ? ` by ${project.archived_by.full_name}` : ""}`
+                    : `Due ${formatDate(project.deadline)}`}
+                </span>
               </div>
             </Link>
           ))}

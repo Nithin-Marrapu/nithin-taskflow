@@ -38,6 +38,7 @@ class NotificationOut(ApiModel):
     kind: NotificationKind
     message: str
     task_id: int | None
+    issue_id: int | None = None
     is_read: bool
     created_at: datetime
 

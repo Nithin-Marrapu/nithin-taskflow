@@ -5,7 +5,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 
-import { PRIORITY_OPTIONS, PROJECT_STATUS_OPTIONS, STATUS_OPTIONS, labelFor } from "../utils/format.js";
+import { ISSUE_STATUS_OPTIONS, PRIORITY_OPTIONS, PROJECT_STATUS_OPTIONS, SEVERITY_OPTIONS, STATUS_OPTIONS, labelFor } from "../utils/format.js";
 
 /** Coloured pill for a task status. */
 export function StatusBadge({ status }) {
@@ -15,6 +15,16 @@ export function StatusBadge({ status }) {
 /** Coloured pill for a task priority. */
 export function PriorityBadge({ priority }) {
   return <span className={`badge priority-${priority}`}>{labelFor(PRIORITY_OPTIONS, priority)}</span>;
+}
+
+/** Coloured pill for an issue status. */
+export function IssueStatusBadge({ status }) {
+  return <span className={`badge issue-${status}`}>{labelFor(ISSUE_STATUS_OPTIONS, status)}</span>;
+}
+
+/** Coloured pill for an issue's severity. */
+export function SeverityBadge({ severity }) {
+  return <span className={`badge severity-${severity}`}>{labelFor(SEVERITY_OPTIONS, severity)}</span>;
 }
 
 /** Coloured pill for a project status. */

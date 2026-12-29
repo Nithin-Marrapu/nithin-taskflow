@@ -24,11 +24,16 @@ class NotificationKind(enum.StrEnum):
     """Why the notification was sent (the frontend picks an icon from this)."""
 
     ASSIGNED = "assigned"  # a task was assigned to you
+    UNASSIGNED = "unassigned"  # a task you had was given to someone else (or nobody)
     STATUS_CHANGED = "status_changed"  # an employee moved a task (sent to admins)
     COMMENT = "comment"  # someone commented on your task
     MENTION = "mention"  # someone @mentioned you in a comment
     DUE_SOON = "due_soon"  # your task is due today or tomorrow
     OVERDUE = "overdue"  # your task's due date has passed
+    ISSUE_CREATED = "issue_created"  # an issue was raised in a project you're in
+    ISSUE_ASSIGNED = "issue_assigned"  # an issue was assigned to you
+    ISSUE_STATUS = "issue_status"  # an issue you raised or own changed status
+    ISSUE_COMMENT = "issue_comment"  # someone commented on an issue you raised or own
 
 
 class Notification(Base):
@@ -44,6 +49,8 @@ class Notification(Base):
     message: Mapped[str] = mapped_column(String(255), nullable=False)
     # The task it is about, if any. SET NULL keeps the notification if the task is deleted.
     task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"))
+    # Or the issue it is about (issue notifications).
+    issue_id: Mapped[int | None] = mapped_column(ForeignKey("issues.id", ondelete="SET NULL"))
     is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 

@@ -18,9 +18,15 @@ router = APIRouter(prefix="/projects", tags=["Projects"])
 
 
 @router.get("", response_model=list[ProjectOut])
-def list_projects(db: DbSession, user: CurrentUser, search: str | None = None, status: ProjectStatus | None = None):
+def list_projects(
+    db: DbSession,
+    user: CurrentUser,
+    search: str | None = None,
+    status: ProjectStatus | None = None,
+    archived: Annotated[bool, Query(description="true = the archived-projects list instead of active ones")] = False,
+):
     """All projects for admins; for employees, only projects that contain their tasks."""
-    return ProjectService(db).list_projects(viewer=user, search=search, status=status)
+    return ProjectService(db).list_projects(viewer=user, search=search, status=status, archived=archived)
 
 
 @router.post("", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
@@ -45,6 +51,22 @@ def update_project(project_id: int, data: ProjectUpdate, db: DbSession, admin: A
     """Change a project's details and return it with fresh task counts."""
     service = ProjectService(db)
     service.update(project_id, data, actor=admin)
+    return service.get_with_stats(project_id, viewer=admin)
+
+
+@router.post("/{project_id}/archive", response_model=ProjectOut)
+def archive_project(project_id: int, db: DbSession, admin: AdminUser):
+    """Archive a project: kept with all its tasks, hidden from active lists, read-only."""
+    service = ProjectService(db)
+    service.archive(project_id, actor=admin)
+    return service.get_with_stats(project_id, viewer=admin)
+
+
+@router.post("/{project_id}/restore", response_model=ProjectOut)
+def restore_project(project_id: int, db: DbSession, admin: AdminUser):
+    """Bring an archived project back: active and editable again."""
+    service = ProjectService(db)
+    service.restore(project_id, actor=admin)
     return service.get_with_stats(project_id, viewer=admin)
 
 

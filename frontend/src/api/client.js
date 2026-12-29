@@ -47,15 +47,20 @@ function readErrorMessage(body, status) {
 /**
  * Send a request to the API.
  * @param {string} path      e.g. "/api/projects"
- * @param {object} options   { method, body, form } — `form` sends form fields (used by login)
+ * @param {object} options   { method, body, form, file } — `form` sends form fields (used by login),
+ *                           `file` uploads one File as multipart form data (attachments)
  */
-export async function request(path, { method = "GET", body, form } = {}) {
+export async function request(path, { method = "GET", body, form, file } = {}) {
   const headers = {};
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let payload;
-  if (form) {
+  if (file) {
+    // The browser sets the multipart Content-Type (with its boundary) by itself.
+    payload = new FormData();
+    payload.append("file", file);
+  } else if (form) {
     payload = new URLSearchParams(form);
   } else if (body !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -94,6 +99,20 @@ export function toQuery(params) {
  * A normal <a href> can't send our login token, so we fetch it ourselves and
  * hand the browser a temporary link to the downloaded data.
  */
+/**
+ * Fetch a file with the login token and return a temporary blob: URL for it
+ * (used to preview images and PDFs). Call URL.revokeObjectURL(url) when done.
+ */
+export async function fetchFileUrl(path) {
+  const token = tokenStore.get();
+  const response = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new ApiError(response.status, readErrorMessage(data, response.status));
+  }
+  return URL.createObjectURL(await response.blob());
+}
+
 export async function downloadFile(path, filename) {
   const token = tokenStore.get();
   const response = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });

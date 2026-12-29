@@ -47,6 +47,7 @@ class TaskOut(ApiModel):
     id: int
     project_id: int
     project_name: str
+    project_is_archived: bool = False  # read-only while the project is archived
     title: str
     description: str | None
     status: TaskStatus
@@ -55,8 +56,37 @@ class TaskOut(ApiModel):
     due_date: date | None
     is_overdue: bool
     completed_at: datetime | None
+    position: int = 0
     created_at: datetime
     updated_at: datetime
+
+
+class TaskMove(ApiModel):
+    """
+    A card dropped on the Kanban board.
+
+    `before_task_id` is the card it was dropped above (in the target column),
+    or null to drop it at the bottom. Using a neighbour instead of an index
+    keeps the order right even when the board is filtered.
+    """
+
+    status: TaskStatus
+    before_task_id: int | None = None
+
+
+class BoardColumn(ApiModel):
+    """One Kanban column and its cards, top to bottom."""
+
+    status: TaskStatus
+    label: str
+    tasks: list[TaskOut]
+
+
+class BoardOut(ApiModel):
+    """The whole board: the four columns in order (To Do → In Progress → Review → Completed)."""
+
+    project_id: int | None
+    columns: list[BoardColumn]
 
 
 class ActivityOut(ApiModel):

@@ -26,6 +26,9 @@ class DashboardService(BaseService):
         if project_id is not None:
             self._ensure_project_visible(project_id, viewer)
             scope.append(Task.project_id == project_id)
+        else:
+            # The dashboard is about current work: archived projects are left out.
+            scope.append(Task.project_id.in_(select(Project.id).where(Project.archived_at.is_(None))))
 
         # 1. Tasks per status, e.g. {todo: 4, in_progress: 2, completed: 7}
         status_counts = dict(
@@ -33,8 +36,9 @@ class DashboardService(BaseService):
         )
         todo = status_counts.get(TaskStatus.TODO, 0)
         in_progress = status_counts.get(TaskStatus.IN_PROGRESS, 0)
+        review = status_counts.get(TaskStatus.REVIEW, 0)
         completed = status_counts.get(TaskStatus.COMPLETED, 0)
-        total_tasks = todo + in_progress + completed
+        total_tasks = todo + in_progress + review + completed
 
         # 2. Overdue tasks: due date passed and not completed.
         overdue = (
@@ -50,7 +54,7 @@ class DashboardService(BaseService):
         if project_id is not None:
             total_projects = 1  # filtered to one project
         elif viewer.is_admin:
-            total_projects = self.db.scalar(select(func.count(Project.id))) or 0
+            total_projects = self.db.scalar(select(func.count(Project.id)).where(Project.archived_at.is_(None))) or 0
         else:
             total_projects = self.db.scalar(select(func.count(func.distinct(Task.project_id))).where(*scope)) or 0
 
@@ -59,8 +63,9 @@ class DashboardService(BaseService):
             total_tasks=total_tasks,
             todo_tasks=todo,
             in_progress_tasks=in_progress,
+            review_tasks=review,
             completed_tasks=completed,
-            pending_tasks=todo + in_progress,
+            pending_tasks=todo + in_progress + review,
             overdue_tasks=overdue,
             completion_rate=round(completed * 100 / total_tasks) if total_tasks else 0,
             tasks_by_employee=self._workload(viewer, project_id),
@@ -82,6 +87,8 @@ class DashboardService(BaseService):
         query = select(Task.assignee_id, Task.status, func.count(Task.id)).group_by(Task.assignee_id, Task.status)
         if project_id is not None:
             query = query.where(Task.project_id == project_id)
+        else:
+            query = query.where(Task.project_id.in_(select(Project.id).where(Project.archived_at.is_(None))))
         rows = self.db.execute(query).all()
 
         # counts[user_id][status] = number of tasks
@@ -106,12 +113,14 @@ class DashboardService(BaseService):
         """Turn one person's status counts into an EmployeeWorkload row."""
         todo = by_status.get(TaskStatus.TODO, 0)
         in_progress = by_status.get(TaskStatus.IN_PROGRESS, 0)
+        review = by_status.get(TaskStatus.REVIEW, 0)
         completed = by_status.get(TaskStatus.COMPLETED, 0)
         return EmployeeWorkload(
             user_id=user_id,
             full_name=name,
-            total=todo + in_progress + completed,
+            total=todo + in_progress + review + completed,
             todo=todo,
             in_progress=in_progress,
+            review=review,
             completed=completed,
         )
