@@ -14,6 +14,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useLiveEvent } from "../live/LiveUpdates.jsx";
 import { confettiRain } from "../utils/effects.js";
 import { formatDate, formatDateTime } from "../utils/format.js";
+import AttachmentsPanel from "../components/AttachmentsPanel.jsx";
 
 /** "✨ AI summary" card: a written status update, generated when asked. */
 function AiSummaryCard({ projectId }) {
@@ -189,6 +190,11 @@ export default function ProjectDetailPage() {
         </section>
         <AiSummaryCard projectId={project.id} />
       </div>
+
+      <section className="card">
+        <div className="card-header"><h2>Project files</h2></div>
+        <AttachmentsPanel owner={{ projectId: project.id }} canUpload={isAdmin} readOnly={project.is_archived} />
+      </section>
 
       {/* When a task changes, reload the project so the counts above stay correct. */}
       <TaskList projectId={project.id} onChanged={loadProject} readOnly={project.is_archived} />
