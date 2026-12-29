@@ -39,6 +39,10 @@ export const tasksApi = {
   get: (id) => request(`/api/tasks/${id}`),
   create: (projectId, data) => request(`/api/projects/${projectId}/tasks`, { method: "POST", body: data }),
   update: (id, data) => request(`/api/tasks/${id}`, { method: "PATCH", body: data }),
+  /** Kanban board: { columns: [{ status, label, tasks }] }, filtered by project / assignee / priority. */
+  board: (filters = {}) => request(`/api/tasks/board${toQuery(filters)}`),
+  /** Drag-and-drop: put a card in `status`, above `before_task_id` (null = bottom). */
+  move: (id, data) => request(`/api/tasks/${id}/move`, { method: "PATCH", body: data }),
   remove: (id) => request(`/api/tasks/${id}`, { method: "DELETE" }),
   activity: (id) => request(`/api/tasks/${id}/activity`),
   comments: (id) => request(`/api/tasks/${id}/comments`),

@@ -26,6 +26,7 @@ const ADMIN_LINKS = [
   { path: "dashboard", label: "Dashboard", icon: "▦" },
   { path: "projects", label: "Projects", icon: "▤" },
   { path: "tasks", label: "All Tasks", icon: "✓" },
+  { path: "board", label: "Board", icon: "▥" },
   { path: "calendar", label: "Calendar", icon: "📅" },
   { path: "employees", label: "Employees", icon: "☺" },
   { path: "nutanix", label: "Nutanix Ops", icon: "🖥️" },

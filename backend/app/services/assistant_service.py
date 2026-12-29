@@ -164,8 +164,10 @@ class AssistantTools:
         rows = [r for r in DashboardService(self.db).summary(self.viewer).tasks_by_employee if r.user_id]
         if not rows:
             return ToolResult("There are no employees yet.")
-        rows.sort(key=lambda r: (r.todo + r.in_progress, r.full_name))
-        lines = [f"• {r.full_name}: {r.todo + r.in_progress} open ({r.in_progress} in progress)" for r in rows]
+        rows.sort(key=lambda r: (r.todo + r.in_progress + r.review, r.full_name))
+        lines = [
+            f"• {r.full_name}: {r.todo + r.in_progress + r.review} open ({r.in_progress} in progress)" for r in rows
+        ]
         least = rows[0]
         return ToolResult(f"{least.full_name} has the least open work right now.\n" + "\n".join(lines))
 
@@ -393,6 +395,7 @@ def _status_request(text: str) -> tuple[str, str] | None:
         (r"^(?:mark|set|move)\s+(.+?)\s+(?:as\s+|to\s+)?(done|complete|completed|finished)\.?$", "completed"),
         (r"^(?:mark|set|move)\s+(.+?)\s+(?:as\s+|to\s+)?(in progress|started)\.?$", "in_progress"),
         (r"^(?:mark|set|move)\s+(.+?)\s+(?:as\s+|to\s+|back to\s+)?(to ?do)\.?$", "todo"),
+        (r"^(?:mark|set|move|send)\s+(.+?)\s+(?:as\s+|to\s+|for\s+)?(review|ready for review)\.?$", "review"),
         (r"^(?:complete|finish|close)\s+(.+?)\.?$", "completed"),
         (r"^(?:i(?:'ve| have)?\s+)?(?:finished|completed|done with)\s+(.+?)\.?$", "completed"),
         (r"^(?:start|begin)\s+(?:working on\s+)?(.+?)\.?$", "in_progress"),
@@ -453,7 +456,7 @@ TOOL_SPECS = [
                     "type": "integer",
                     "description": "Due between today and this many days ahead (0 = today)",
                 },
-                "status": {"type": "string", "enum": ["todo", "in_progress", "completed"]},
+                "status": {"type": "string", "enum": ["todo", "in_progress", "review", "completed"]},
                 "search": {"type": "string", "description": "Words in the title or description"},
                 "person": {"type": "string", "description": "Name of the person the tasks are assigned to"},
             },
@@ -492,7 +495,7 @@ TOOL_SPECS = [
             "type": "object",
             "properties": {
                 "task_title": {"type": "string"},
-                "status": {"type": "string", "enum": ["todo", "in_progress", "completed"]},
+                "status": {"type": "string", "enum": ["todo", "in_progress", "review", "completed"]},
             },
             "required": ["task_title", "status"],
         },
@@ -649,6 +652,8 @@ def _status_or_none(value: str | None) -> TaskStatus | None:
         "complete": "completed",
         "finished": "completed",
         "started": "in_progress",
+        "in_review": "review",
+        "ready_for_review": "review",
         "to_do": "todo",
     }
     try:

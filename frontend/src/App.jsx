@@ -72,6 +72,7 @@ export default function App() {
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectDetailPage />} />
         <Route path="tasks" element={<TasksPage />} />
+        <Route path="board" element={<BoardPage />} />
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="employees" element={<EmployeesPage />} />
         <Route path="nutanix" element={<NutanixOpsPage />} />

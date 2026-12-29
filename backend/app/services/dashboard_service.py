@@ -33,8 +33,9 @@ class DashboardService(BaseService):
         )
         todo = status_counts.get(TaskStatus.TODO, 0)
         in_progress = status_counts.get(TaskStatus.IN_PROGRESS, 0)
+        review = status_counts.get(TaskStatus.REVIEW, 0)
         completed = status_counts.get(TaskStatus.COMPLETED, 0)
-        total_tasks = todo + in_progress + completed
+        total_tasks = todo + in_progress + review + completed
 
         # 2. Overdue tasks: due date passed and not completed.
         overdue = (
@@ -59,8 +60,9 @@ class DashboardService(BaseService):
             total_tasks=total_tasks,
             todo_tasks=todo,
             in_progress_tasks=in_progress,
+            review_tasks=review,
             completed_tasks=completed,
-            pending_tasks=todo + in_progress,
+            pending_tasks=todo + in_progress + review,
             overdue_tasks=overdue,
             completion_rate=round(completed * 100 / total_tasks) if total_tasks else 0,
             tasks_by_employee=self._workload(viewer, project_id),
@@ -106,12 +108,14 @@ class DashboardService(BaseService):
         """Turn one person's status counts into an EmployeeWorkload row."""
         todo = by_status.get(TaskStatus.TODO, 0)
         in_progress = by_status.get(TaskStatus.IN_PROGRESS, 0)
+        review = by_status.get(TaskStatus.REVIEW, 0)
         completed = by_status.get(TaskStatus.COMPLETED, 0)
         return EmployeeWorkload(
             user_id=user_id,
             full_name=name,
-            total=todo + in_progress + completed,
+            total=todo + in_progress + review + completed,
             todo=todo,
             in_progress=in_progress,
+            review=review,
             completed=completed,
         )

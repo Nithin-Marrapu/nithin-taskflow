@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, String, Text
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -25,6 +25,8 @@ class Task(TimestampMixin, Base):
         CheckConstraint("title <> ''", name="ck_tasks_title_not_empty"),
         # Speeds up the most common query: "tasks in project X with status Y".
         Index("ix_tasks_project_status", "project_id", "status"),
+        # The Kanban board reads one column at a time in card order.
+        Index("ix_tasks_board_order", "project_id", "status", "position"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -37,6 +39,8 @@ class Task(TimestampMixin, Base):
     priority: Mapped[TaskPriority] = mapped_column(enum_type(TaskPriority), default=TaskPriority.MEDIUM, nullable=False)
     due_date: Mapped[date | None] = mapped_column(Date)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Order of the card inside its Kanban column (0 = top). Only compared within one project + status.
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
 
     # Assigned employee. If the user is removed, the task stays but becomes unassigned.
     assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
