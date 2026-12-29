@@ -43,6 +43,12 @@ Because services don't know about HTTP, the same rules could be reused by a CLI 
 | `projects` | `name` unique, `status` limited to active/on_hold/completed, `created_by_id` → users (SET NULL) |
 | `tasks` | `project_id` → projects (**CASCADE**), `assignee_id` → users (**SET NULL**), `title` CHECK not empty, `status` and `priority` limited to allowed values |
 | `task_activities` | `task_id` → tasks (CASCADE), `actor_id` → users (SET NULL) |
+| `tasks.position` | Card order inside a Kanban column (per project + status), index `(project_id, status, position)` |
+| `projects.archived_at / archived_by_id` | Set while archived; `archived_by_id` → users (SET NULL) |
+| `attachments` | `project_id` → projects or `task_id` → tasks (both CASCADE, exactly one set: checked in the service because MySQL forbids CHECK on cascading FK columns), `storage_key` unique, `uploaded_by_id` → users (SET NULL) |
+| `issues` | `project_id` → projects (CASCADE), `task_id` → tasks (SET NULL), `reporter_id`/`assignee_id` → users (SET NULL), `title` CHECK not empty, `severity`/`status` limited to allowed values, index `(project_id, status)` |
+| `issue_comments`, `issue_events` | `issue_id` → issues (CASCADE), author/actor → users (SET NULL) |
+| `notifications.issue_id` | → issues (SET NULL), so issue notifications open the issue |
 
 **Indexes:** `users.email`, `tasks.project_id`, `tasks.status`, `tasks.assignee_id`, and a combined
 `(project_id, status)` index for the project page's most common query.
@@ -73,6 +79,14 @@ changes without a matching migration.
 | Edit task fields | All fields | Status only, own tasks only |
 | View a task assigned to someone else | ✓ | ✗ (404, existence not revealed) |
 | Manage employees | ✓ | ✗ (403) |
+| Move cards on the board | Any card | Own cards only (others: 404) |
+| Archive / restore projects | ✓ | ✗ (403) |
+| Upload files | Projects and tasks | Own tasks only |
+| Delete files | Any | Files they uploaded |
+| Raise / comment on issues | ✓ | In projects where they have a task |
+| Edit or assign an issue | ✓ | Issues they raised |
+| Change issue status | ✓ | Issues they raised or own (closing: only the reporter) |
+| Delete issues | ✓ | ✗ (403) |
 
 Rules are enforced in the services. The frontend hides buttons for convenience only.
 
@@ -81,6 +95,12 @@ Rules are enforced in the services. The frontend hides buttons for convenience o
 - New tasks can't have a due date in the past.
 - Project names and user emails are unique, ignoring upper/lower case.
 - Admins can't deactivate or demote their own account (prevents locking everyone out).
+- Archived projects are read-only: creating, editing, moving, deleting or commenting on their tasks,
+  files and issues returns **409** with "restore it to make changes". The Nutanix Ops project can't be archived.
+- A dropped card's `before_task_id` must be in the same project and target column (422 otherwise).
+- Files: PNG, JPEG, GIF, WebP or PDF only, detected from the bytes; the extension must match; ≤ `MAX_UPLOAD_MB`.
+- Issues follow `ISSUE_TRANSITIONS`; an issue's assignee must be a member of its project; a linked task
+  must be in the same project.
 
 ## Performance notes
 - Project progress for a whole list comes from **one grouped query** (`GROUP BY project_id, status`),

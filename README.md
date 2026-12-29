@@ -42,9 +42,20 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | Area | What you can do |
 |---|---|
 | **Projects** | Create, list, open (details + tasks), update and delete projects |
-| **Tasks** | Create tasks in a project, assign them to an employee, edit them, move them between **Todo → In Progress → Completed** |
+| **Tasks** | Create tasks in a project, assign them to an employee, edit them, move them between **To Do → In Progress → Review → Completed** |
 | **Search & filters** | Filter by status or employee, search title/description, sort by creation date or priority |
 | **Dashboard** | Total projects and tasks; completed, in-progress and pending counts; how tasks are spread across employees |
+
+### Product modules (assignment scope, phase 2)
+| Module | What you can do |
+|---|---|
+| **A. Notifications 🔔** | You're told when a task is assigned or reassigned to you (and when it's taken away), when someone else changes your task's status, when an issue is raised, assigned to you, changes status or gets a comment. Unread/read, mark all read, live bell. Everyone only ever sees their own |
+| **B. Kanban board ▥** | Four columns: **To Do → In Progress → Review → Completed**. Drag cards between columns *and* up/down inside a column; the order is saved (`tasks.position`). Filter by project, assignee and priority (kept in the URL). Employees only see and move their own cards; the server checks again |
+| **C. Project archive 🗄** | Admins archive a project (who and when are recorded) and restore it any time. Archived projects leave the active list, board, All Tasks and dashboard, show in an **Archived** tab, and become read-only: tasks, files and issues are kept but can't be changed |
+| **D. Attachments 📎** | Upload PNG, JPG, GIF, WebP or PDF files (up to 10 MB) to a project or a task, preview images and PDFs, download, delete. The type is checked from the file's bytes, files are stored under random names, and the same permissions as the project/task apply |
+| **E. Issue tracking 🐞** | Project members raise issues (optionally about a task) with a severity. Lifecycle **Open → In progress → Resolved → Closed**, with reopen; impossible moves are refused. Assignment, discussion, full history, an Issues page and an Issues section on every project |
+
+How it was built: each module on its own feature branch, merged into `develop` through a pull request. See [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
 
 ### Extra mile
 | Feature | Why it matters |
@@ -67,7 +78,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | **Look and feel 🎨** | Clean, Mobbin-inspired design: white page, near-black text and pill buttons, one warm red-to-orange accent. All colours are CSS variables at the top of `styles.css`. The **🎄 button** switches on an optional festive (Christmas) look with snow; it's off by default and remembered per browser |
 | **Two fully separate panels with JWT login** | Admin panel at `/admin/...` and Employee panel at `/employee/...`, each with its own menu and colour. An employee who opens an admin URL gets an "Access denied" page, and the API refuses them with 403 even with a valid token |
 | **Team leaderboard 🏆** | Points for completed tasks (high 3, medium 2, low 1, +1 if on time), a gold/silver/bronze podium, badges (Top performer, Always on time, High-priority hero), and week/month/all-time views. Both panels can see it |
-| **Kanban board for employees** | "My Board" lets employees drag a task from To Do → In Progress → Completed. The card moves instantly and is saved to the server; if saving fails it moves back |
+| **Optimistic drag-and-drop** | On the board the card moves instantly and is saved in the background; if the server refuses (e.g. the project was archived meanwhile) it moves back and says why |
 | **Database migrations (Alembic)** | Schema changes are versioned scripts applied automatically on start-up, so the database can change safely without losing data |
 | **Code-quality checks** | `ruff` lint and formatting, plus a 90% minimum test coverage, enforced in CI |
 | **Employee management** | Admins add people, edit them, and deactivate them (history is kept, login is blocked) |
@@ -79,7 +90,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | **Docker** | One command starts database, API and web app |
 | **GitHub Actions CI** | Lint, tests on SQLite, PostgreSQL and MySQL with coverage, frontend build and Docker build on every push |
 | **Auto-deploy to a VM from Git** | Optional `git push` → VM rebuilds and restarts the app ([guide](docs/DEPLOYMENT.md)) |
-| **145 automated test runs** | Main flows, edge cases, permission rules, live updates, the AI parser and assistant, Prism sync, cluster health, Teams and the audit log |
+| **224 automated test runs** | Main flows, edge cases, permission rules, live updates, the AI parser and assistant, Prism sync, cluster health, Teams, the audit log, and the five product modules (board order, archive rules, file checks, issue lifecycle, notification privacy) |
 
 ---
 
@@ -179,12 +190,12 @@ TEST_DATABASE_URL=postgresql+psycopg2://user:pass@localhost:5432/taskflow_test p
 With a coverage report, and the code-quality checks CI runs:
 
 ```bash
-pytest --cov                # shows which lines the tests exercise (currently 96%)
+pytest --cov                # shows which lines the tests exercise (currently 93%, CI needs 90%)
 ruff check .                # lint: catches bugs and bad patterns
 ruff format --check .       # formatting: consistent style
 ```
 
-**What is covered (84 tests):**
+**What is covered (224 test runs):**
 - **Auth:** login, wrong password, unknown email (same error), deactivated user, missing or bad token
 - **Projects:** CRUD, duplicate names, **a project with no tasks**, progress maths, delete cascades to tasks, employee visibility
 - **Tasks:** create and assign, invalid input (empty title, bad status/priority, past due date, bad date format), assigning to unknown, inactive or admin users, filters, search, sorting (priority in real order, not alphabetical), pagination, overdue logic
@@ -192,6 +203,11 @@ ruff format --check .       # formatting: consistent style
 - **Dashboard:** empty database (no division by zero), counts, per-employee workload, employee-only view
 - **History:** activity log records each change in order
 - **Leaderboard:** points per priority, on-time bonus, late tasks get no bonus, period filter, shared ranks for ties, badges, deactivated users excluded
+- **Kanban:** four columns in order, moves and reordering are saved, drop position must be in the target column, filters, employees can't see or move others' cards, Review counts on the dashboard
+- **Archive:** who/when recorded, archived list, restore, read-only rules (no new tasks, edits, moves, comments, deletes), hidden from lists/board/dashboard, Nutanix Ops can't be archived
+- **Attachments:** upload/list/download/preview, renamed programs and wrong extensions refused, size limit, path stripping, permissions, uploader-or-admin delete, files removed with their task/project
+- **Issues:** raise, full lifecycle with reopen, invalid transitions, who may close/edit/move, assignee must be a member, notifications, filters and counts, employee visibility, archived = read-only
+- **Notifications:** assignment, reassignment (old and new assignee), status changes, issues, read/unread, nobody sees or marks someone else's
 - **Migrations:** they build every table, match the models exactly (CI fails if a migration is forgotten), and are safe to run twice
 
 A Postman-style manual check is also possible through the Swagger UI at `/docs` (click **Authorize**, log in, try any endpoint).
@@ -258,6 +274,12 @@ erDiagram
     PROJECTS ||--o{ TASKS : contains
     TASKS ||--o{ TASK_ACTIVITIES : "has history"
     USERS ||--o{ TASK_ACTIVITIES : performs
+    PROJECTS ||--o{ ATTACHMENTS : "has files"
+    TASKS ||--o{ ATTACHMENTS : "has files"
+    PROJECTS ||--o{ ISSUES : "has issues"
+    TASKS |o--o{ ISSUES : "is about"
+    ISSUES ||--o{ ISSUE_COMMENTS : "discussed in"
+    ISSUES ||--o{ ISSUE_EVENTS : "has history"
 
     USERS {
         int id PK
@@ -298,7 +320,10 @@ erDiagram
 
 Key rules enforced by the database itself: unique emails and project names, a task must belong to a
 project, deleting a project deletes its tasks, and removing a user un-assigns their tasks instead of
-deleting them. Indexes cover the common filters (project, status, assignee). Full details in
+deleting them. Indexes cover the common filters (project, status, assignee) and the board order
+(`project, status, position`). Phase 2 added `tasks.position`, `projects.archived_at/archived_by_id`,
+`attachments`, `issues`, `issue_comments`, `issue_events` and `notifications.issue_id`, each in its own
+Alembic migration. Full details in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
@@ -462,6 +487,19 @@ The OpenAPI file is saved at [docs/openapi.json](docs/openapi.json) and can be i
 | GET | `/api/tasks/{id}/activity` | logged in | Task history |
 | GET / POST | `/api/tasks/{id}/comments` | logged in | Read / add comments (@mentions notify people) |
 | GET | `/api/tasks/export.csv` | logged in | Tasks matching the filters, as CSV |
+| GET | `/api/tasks/board?project_id=&assignee_id=&priority=` | logged in | Kanban columns with cards in order (employees: own cards) |
+| PATCH | `/api/tasks/{id}/move` | logged in | Drop a card: `{status, before_task_id}` (null = bottom) |
+| GET | `/api/projects?archived=true` | logged in | The archived-projects list |
+| POST | `/api/projects/{id}/archive` · `/restore` | admin | Archive / restore a project |
+| GET / POST | `/api/tasks/{id}/attachments` | logged in | Files on a task / upload one (multipart field `file`) |
+| GET / POST | `/api/projects/{id}/attachments` | all / admin | Files on a project / upload one |
+| GET | `/api/attachments/{id}/download?inline=true` | logged in | The file (inline = preview images and PDFs) |
+| DELETE | `/api/attachments/{id}` | uploader or admin | Delete a file |
+| GET | `/api/issues?status=&severity=&assignee_id=&search=&open_only=` | logged in | Issues you can see, with per-status counts |
+| GET / POST | `/api/projects/{id}/issues` | members | A project's issues / raise one |
+| GET / PATCH / DELETE | `/api/issues/{id}` | members / reporter or admin / admin | View / edit or assign / delete |
+| POST | `/api/issues/{id}/status` | reporter, assignee, admin | `{status, note}`: start, resolve, close, reopen |
+| GET / POST | `/api/issues/{id}/comments` · GET `/api/issues/{id}/history` | members | Discussion / history |
 | GET | `/api/dashboard` | logged in | Summary numbers |
 | GET | `/api/dashboard/trends?weeks=8` | logged in | Tasks created vs. completed per week |
 | GET | `/api/projects/{id}/burndown?days=30` | logged in | Burndown chart data with ideal line |
@@ -511,7 +549,9 @@ Full reference with examples: [docs/API.md](docs/API.md).
 | ![Assistant: cluster issues](docs/screenshots/22-assistant-cluster.png) | ![Default look](docs/screenshots/23-default-look.png) |
 | ![Cluster health](docs/screenshots/24-cluster-health.png) | ![Morning brief](docs/screenshots/25-morning-brief.png) |
 | ![Assignee suggestions](docs/screenshots/26-assignee-suggestions.png) | ![Activity log](docs/screenshots/27-activity-log.png) |
-| ![Teams on Nutanix Ops](docs/screenshots/28-teams.png) | |
+| ![Teams on Nutanix Ops](docs/screenshots/28-teams.png) | ![Kanban board with Review](docs/screenshots/29-kanban-board.png) |
+| ![Archived projects](docs/screenshots/30-archived-projects.png) | ![Attachment preview](docs/screenshots/31-attachment-preview.png) |
+| ![Issue detail](docs/screenshots/32-issue-detail.png) | ![Issues list](docs/screenshots/33-issues-list.png) |
 
 More in [docs/screenshots](docs/screenshots).
 
@@ -519,9 +559,12 @@ More in [docs/screenshots](docs/screenshots).
 
 ## Deployment, Git and CI
 
-- **Git:** the history is a series of small commits, each explaining one change.
-- **CI:** `.github/workflows/ci.yml` runs on every push: backend tests on SQLite, PostgreSQL and MySQL,
-  the frontend build, and the Docker image build.
+- **Git:** `main` is what runs in production, `develop` collects finished work, and every module is
+  built on a `feature/<name>` branch with small commits and merged into `develop` through a pull request
+  (template in `.github/pull_request_template.md`). The full workflow, including resolving conflicts,
+  reverting and cherry-picking, is in [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
+- **CI:** `.github/workflows/ci.yml` runs on every push to `main`/`develop` and every pull request:
+  backend tests on SQLite, PostgreSQL and MySQL, the frontend build, and the Docker image build.
 - **VM hosting:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers installing Docker on an Ubuntu VM,
   cloning from GitHub or a local Git server, and optional auto-deploy on `git push`.
 
@@ -541,6 +584,15 @@ More in [docs/screenshots](docs/screenshots).
   refuses employees editing anything but status, and returns 404 (not 403) for other people's tasks so
   it doesn't reveal they exist.
 - **Deactivate, don't delete, people:** task history and reports stay correct after someone leaves.
+- **Board order by neighbour, not by index:** a drop sends "put it above card X". That stays correct
+  when the board is filtered, and the server renumbers the column so positions never drift.
+- **Archive = read-only, not hidden data:** archiving keeps every task, file and issue and only blocks
+  changes (409 with "restore it to make changes"), so nothing is lost and restoring is instant.
+- **Files are checked by content:** the first bytes decide the type, the name's extension must match,
+  and files get random storage names, so a renamed program or a `../` path can't get through.
+  Storage sits behind a small class, so it can move to object storage (Nutanix Objects, S3) later.
+- **Issue lifecycle in one table:** `ISSUE_TRANSITIONS` lists which status may follow which; the API
+  returns `allowed_next` per user, so the UI only shows buttons that will work.
 - **Database does the heavy lifting:** filters, search, sorting and counts run in SQL with grouped
   queries, avoiding the "one query per row" (N+1) problem.
 - **Portable schema:** enums are stored as short strings with validation, so the same tables work on

@@ -274,3 +274,70 @@ Cells starting with `= + - @` are prefixed with `'` so they can't run as spreads
 
 ### Health
 `GET /health` → `{"status": "ok", "database": "connected"}` (used by Docker health checks).
+
+---
+
+## Phase 2 modules
+
+All paths below are under `/api`.
+
+### Kanban board
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/tasks/board?project_id=&assignee_id=&priority=` | logged in | `{project_id, columns: [{status, label, tasks}]}`: To Do, In Progress, Review, Completed, cards in board order. Employees get only their own cards. Without `project_id`, archived projects are left out |
+| PATCH | `/tasks/{id}/move` | admin / own card | `{"status": "review", "before_task_id": 42}` drops the card above card 42; `null` = bottom. 404 for someone else's card, 409 if the project is archived, 422 if card 42 isn't in that project and column |
+
+### Project archive
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/projects?archived=true` | logged in | Archived projects, newest archive first. Each project has `is_archived`, `archived_at`, `archived_by` |
+| POST | `/projects/{id}/archive` | admin | 409 if already archived, 422 for Nutanix Ops |
+| POST | `/projects/{id}/restore` | admin | 409 if not archived |
+
+### Attachments
+Upload with multipart form data, one field named `file`:
+```
+curl -H "Authorization: Bearer $TOKEN" -F "file=@screenshot.png" http://localhost:8000/api/tasks/7/attachments
+```
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET / POST | `/tasks/{id}/attachments` | can see the task / admin or assignee | Newest first |
+| GET / POST | `/projects/{id}/attachments` | project members / admin | Files on the project itself |
+| GET | `/attachments/{id}/download?inline=true` | can see the owner | `inline=true` previews images and PDFs; otherwise a download. `X-Content-Type-Options: nosniff` |
+| DELETE | `/attachments/{id}` | uploader or admin | 204; the stored file is removed too |
+
+Errors: 422 for an empty file, a disallowed type, a name/content mismatch or a file over `MAX_UPLOAD_MB`.
+
+### Issues
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/issues?status=&severity=&assignee_id=&search=&open_only=&project_id=` | logged in | `{items, total, counts}`; open before closed, most severe first |
+| GET / POST | `/projects/{id}/issues` | members | Raise: `{title, description?, severity?, task_id?, assignee_id?}` |
+| GET | `/issues/{id}` | members, reporter, assignee | Includes `allowed_next`: the statuses *you* may move it to |
+| PATCH | `/issues/{id}` | admin, reporter | Any of title, description, severity, task_id, assignee_id |
+| POST | `/issues/{id}/status` | admin, reporter, assignee | `{"status": "resolved", "note": "Fixed in build 42"}`; the note becomes a comment. Closing: admin or reporter |
+| GET / POST | `/issues/{id}/comments` | members | `{body}` |
+| GET | `/issues/{id}/history` | members | Newest first |
+| DELETE | `/issues/{id}` | admin | 204 |
+
+Lifecycle:
+```
+open ──► in_progress ──► resolved ──► closed
+ │  ▲          │            │  ▲        │
+ │  └──────────┘            │  │        │
+ ├──────────────────────────┘  │        │   (open → resolved directly)
+ └─────────────────────────────┼────────┘   (open → closed: won't fix / duplicate)
+          reopen: resolved → open, closed → open
+```
+
+### Notifications added in phase 2
+| Kind | Sent to | When |
+|---|---|---|
+| `status_changed` | the task's assignee | someone else changed their task's status (admins still get it when an employee does) |
+| `unassigned` | the previous assignee | their task was reassigned or unassigned |
+| `issue_created` | admins, the linked task's assignee | an issue is raised |
+| `issue_assigned` | the new assignee | an issue is assigned to them |
+| `issue_status` | reporter and assignee | an issue changes status |
+| `issue_comment` | reporter and assignee | someone comments on an issue |
+
+Issue notifications carry `issue_id`.
