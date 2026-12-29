@@ -31,16 +31,30 @@ class NotificationService(BaseService):
         self._recipients: set[int] = set()
 
     # -------------------------------- Creating --------------------------------
-    def notify(self, user_id: int, kind: NotificationKind, message: str, task_id: int | None = None) -> None:
+    def notify(
+        self,
+        user_id: int,
+        kind: NotificationKind,
+        message: str,
+        task_id: int | None = None,
+        issue_id: int | None = None,
+    ) -> None:
         """Add a notification (saved with the caller's commit)."""
-        self.db.add(Notification(user_id=user_id, kind=kind, message=message[:255], task_id=task_id))
+        self.db.add(Notification(user_id=user_id, kind=kind, message=message[:255], task_id=task_id, issue_id=issue_id))
         self._recipients.add(user_id)
 
-    def notify_admins(self, kind: NotificationKind, message: str, task_id: int | None = None, skip: int = 0) -> None:
+    def notify_admins(
+        self,
+        kind: NotificationKind,
+        message: str,
+        task_id: int | None = None,
+        skip: int = 0,
+        issue_id: int | None = None,
+    ) -> None:
         """Notify every active admin (except `skip`, usually the person who acted)."""
         for admin_id in active_admin_ids(self.db):
             if admin_id != skip:
-                self.notify(admin_id, kind, message, task_id)
+                self.notify(admin_id, kind, message, task_id, issue_id)
 
     def send_live_updates(self) -> None:
         """After the commit: tell the recipients' open tabs to refresh their bell."""

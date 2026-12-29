@@ -10,6 +10,7 @@ Relationships:
     InfraAlert >── Task     (a Nutanix alert and the task created for it)
     AuditEvent >── User     (the company-wide "who did what" log)
     Attachment >── Project | Task (an uploaded file; the bytes live in file storage)
+    Project 1 ──< Issue ──< IssueComment / IssueEvent (issue tracking)
 """
 
 from app.models.activity import TaskActivity
@@ -18,6 +19,7 @@ from app.models.audit import AuditEvent
 from app.models.base import ProjectStatus, TaskPriority, TaskStatus, UserRole
 from app.models.comment import TaskComment
 from app.models.infra_alert import AlertSeverity, AlertState, InfraAlert
+from app.models.issue import ISSUE_TRANSITIONS, Issue, IssueComment, IssueEvent, IssueSeverity, IssueStatus
 from app.models.notification import Notification, NotificationKind
 from app.models.project import Project
 from app.models.task import Task
@@ -29,6 +31,12 @@ __all__ = [
     "AuditEvent",
     "AlertState",
     "InfraAlert",
+    "ISSUE_TRANSITIONS",
+    "Issue",
+    "IssueComment",
+    "IssueEvent",
+    "IssueSeverity",
+    "IssueStatus",
     "Notification",
     "NotificationKind",
     "Project",
