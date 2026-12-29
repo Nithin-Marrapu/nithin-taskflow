@@ -24,6 +24,7 @@ class NotificationKind(enum.StrEnum):
     """Why the notification was sent (the frontend picks an icon from this)."""
 
     ASSIGNED = "assigned"  # a task was assigned to you
+    UNASSIGNED = "unassigned"  # a task you had was given to someone else (or nobody)
     STATUS_CHANGED = "status_changed"  # an employee moved a task (sent to admins)
     COMMENT = "comment"  # someone commented on your task
     MENTION = "mention"  # someone @mentioned you in a comment
