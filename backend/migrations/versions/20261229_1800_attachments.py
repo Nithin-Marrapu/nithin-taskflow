@@ -33,7 +33,6 @@ def upgrade() -> None:
         sa.Column("storage_key", sa.String(length=64), nullable=False),
         sa.Column("uploaded_by_id", sa.Integer(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.CheckConstraint("(project_id IS NULL) <> (task_id IS NULL)", name=op.f("ck_attachments_one_owner")),
         sa.ForeignKeyConstraint(
             ["project_id"], ["projects.id"], name=op.f("fk_attachments_project_id_projects"), ondelete="CASCADE"
         ),

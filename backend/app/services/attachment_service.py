@@ -165,6 +165,8 @@ class AttachmentService(BaseService):
         self, file_name: str | None, data: bytes, actor: User, task_id: int | None = None, project_id: int | None = None
     ) -> Attachment:
         """Validate the file, write it to storage and add its database row (not committed yet)."""
+        if (task_id is None) == (project_id is None):
+            raise ValueError("an attachment belongs to exactly one task or one project")
         name = clean_file_name(file_name)
         if not data:
             raise BusinessRuleError("The file is empty")

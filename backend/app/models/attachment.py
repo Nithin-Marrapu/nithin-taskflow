@@ -10,7 +10,7 @@ reach other files on the server.
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, String
+from sqlalchemy import BigInteger, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -24,13 +24,9 @@ class Attachment(Base):
     """One uploaded file, attached to exactly one project OR one task."""
 
     __tablename__ = "attachments"
-    __table_args__ = (
-        # A file belongs to a project or to a task, never both and never neither.
-        CheckConstraint(
-            "(project_id IS NULL) <> (task_id IS NULL)",
-            name="ck_attachments_one_owner",
-        ),
-    )
+    # A file belongs to a project OR a task, never both and never neither. The service enforces
+    # this (it sets exactly one). It isn't a database CHECK constraint because MySQL doesn't allow
+    # CHECK constraints on columns that have ON DELETE CASCADE foreign keys.
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # CASCADE: deleting the project or task deletes these rows (the service removes the files).
