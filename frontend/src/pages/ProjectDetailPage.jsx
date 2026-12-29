@@ -15,6 +15,7 @@ import { useLiveEvent } from "../live/LiveUpdates.jsx";
 import { confettiRain } from "../utils/effects.js";
 import { formatDate, formatDateTime } from "../utils/format.js";
 import AttachmentsPanel from "../components/AttachmentsPanel.jsx";
+import IssueList from "../components/IssueList.jsx";
 
 /** "✨ AI summary" card: a written status update, generated when asked. */
 function AiSummaryCard({ projectId }) {
@@ -190,6 +191,8 @@ export default function ProjectDetailPage() {
         </section>
         <AiSummaryCard projectId={project.id} />
       </div>
+
+      <IssueList projectId={project.id} readOnly={project.is_archived} />
 
       <section className="card">
         <div className="card-header"><h2>Project files</h2></div>

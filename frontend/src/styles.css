@@ -522,6 +522,21 @@ html[data-theme="dark"] .badge-archived { background: #2a2a2e; color: #bbb; }
 .attachment-preview-img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 8px; }
 .attachment-preview-pdf { width: 100%; height: 70vh; border: 0; border-radius: 8px; }
 
+/* Issues */
+.issue-open { background: var(--blue-soft); color: var(--blue); }
+.issue-in_progress { background: #fff4e0; color: #b45309; }
+.issue-resolved { background: #e7f8ee; color: #15803d; }
+.issue-closed { background: #ececec; color: #555; }
+.severity-critical { background: #7f1d1d; color: #fff; }
+.severity-high { background: #fde8e8; color: #c81e1e; }
+.severity-medium { background: #fff4e0; color: #b45309; }
+.severity-low { background: #ececec; color: #555; }
+html[data-theme="dark"] .issue-closed, html[data-theme="dark"] .severity-low { background: #2a2a2e; color: #bbb; }
+.issue-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 4px; }
+.issue-actions input, .detail-grid select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; font: inherit; background: var(--surface, #fff); color: var(--text); }
+.issue-actions input { flex: 1 1 260px; }
+.row-done td { opacity: .6; }
+
 /* Where a dragged card will land */
 .drop-line { height: 3px; border-radius: 3px; background: var(--accent, var(--primary)); margin: 2px 0 8px; }
 .board-column-body > div { display: flex; flex-direction: column; }

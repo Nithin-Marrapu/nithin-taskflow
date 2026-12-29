@@ -20,6 +20,8 @@ const CATEGORIES = [
   { key: "", label: "All", icon: "🕑" },
   { key: "task", label: "Tasks", icon: "✓" },
   { key: "comment", label: "Comments", icon: "💬" },
+  { key: "issue", label: "Issues", icon: "🐞" },
+  { key: "attachment", label: "Files", icon: "📎" },
   { key: "nutanix", label: "Nutanix", icon: "🖥️" },
   { key: "project", label: "Projects", icon: "▤" },
   { key: "user", label: "People", icon: "☺" },

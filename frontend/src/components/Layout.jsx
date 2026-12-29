@@ -27,6 +27,7 @@ const ADMIN_LINKS = [
   { path: "projects", label: "Projects", icon: "▤" },
   { path: "tasks", label: "All Tasks", icon: "✓" },
   { path: "board", label: "Board", icon: "▥" },
+  { path: "issues", label: "Issues", icon: "🐞" },
   { path: "calendar", label: "Calendar", icon: "📅" },
   { path: "employees", label: "Employees", icon: "☺" },
   { path: "nutanix", label: "Nutanix Ops", icon: "🖥️" },
@@ -37,6 +38,7 @@ const ADMIN_LINKS = [
 const EMPLOYEE_LINKS = [
   { path: "dashboard", label: "My Dashboard", icon: "▦" },
   { path: "board", label: "My Board", icon: "▥" },
+  { path: "issues", label: "Issues", icon: "🐞" },
   { path: "projects", label: "My Projects", icon: "▤" },
   { path: "tasks", label: "My Tasks", icon: "✓" },
   { path: "calendar", label: "Calendar", icon: "📅" },
