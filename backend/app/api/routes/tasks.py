@@ -10,7 +10,16 @@ from app.api.deps import AdminUser, CurrentUser, DbSession
 from app.models import TaskPriority, TaskStatus
 from app.schemas.collaboration import CommentCreate, CommentOut
 from app.schemas.common import Page
-from app.schemas.task import ActivityOut, SortOrder, TaskFilters, TaskOut, TaskSortField, TaskUpdate
+from app.schemas.task import (
+    ActivityOut,
+    BoardOut,
+    SortOrder,
+    TaskFilters,
+    TaskMove,
+    TaskOut,
+    TaskSortField,
+    TaskUpdate,
+)
 from app.services import CommentService, TaskService
 from app.services.export_service import tasks_to_csv
 
@@ -73,6 +82,18 @@ def export_tasks_csv(db: DbSession, user: CurrentUser, filters: Annotated[TaskFi
     return csv_response(tasks_to_csv(tasks), "tasks.csv")
 
 
+@router.get("/board", response_model=BoardOut)
+def kanban_board(
+    db: DbSession,
+    user: CurrentUser,
+    project_id: int | None = None,
+    assignee_id: Annotated[int | None, Query(description="Employee id. Use 0 for unassigned tasks.")] = None,
+    priority: TaskPriority | None = None,
+):
+    """Kanban board: To Do, In Progress, Review and Completed columns, cards in board order."""
+    return TaskService(db).board(user, project_id=project_id, assignee_id=assignee_id, priority=priority)
+
+
 @router.get("/{task_id}", response_model=TaskOut)
 def get_task(task_id: int, db: DbSession, user: CurrentUser):
     """One task. Employees get 404 for tasks that aren't theirs."""
@@ -86,6 +107,12 @@ def update_task(task_id: int, data: TaskUpdate, db: DbSession, user: CurrentUser
     Employees can only send `{"status": "..."}` for their own tasks.
     """
     return TaskService(db).update(task_id, data, actor=user)
+
+
+@router.patch("/{task_id}/move", response_model=TaskOut)
+def move_task(task_id: int, data: TaskMove, db: DbSession, user: CurrentUser):
+    """Drag-and-drop: put a card in a column, above `before_task_id` (or at the bottom)."""
+    return TaskService(db).move(task_id, data, user)
 
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
