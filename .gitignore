@@ -18,3 +18,7 @@ dist/
 .idea/
 .DS_Store
 .coverage
+
+# Uploaded user files (attachments) never go into Git
+backend/uploads/
+uploads/
