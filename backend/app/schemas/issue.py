@@ -50,6 +50,7 @@ class IssueOut(ApiModel):
     id: int
     project_id: int
     project_name: str
+    project_is_archived: bool = False
     task_id: int | None
     task_title: str | None
     title: str

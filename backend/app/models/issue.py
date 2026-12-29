@@ -100,6 +100,11 @@ class Issue(TimestampMixin, Base):
         return self.project.name
 
     @property
+    def project_is_archived(self) -> bool:
+        """Issues of an archived project are read-only."""
+        return self.project.is_archived
+
+    @property
     def task_title(self) -> str | None:
         return self.task.title if self.task else None
 
