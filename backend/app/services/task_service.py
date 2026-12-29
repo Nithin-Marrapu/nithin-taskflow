@@ -17,7 +17,7 @@ from sqlalchemy.orm import joinedload
 
 from app.core.exceptions import BusinessRuleError, NotFoundError, PermissionDeniedError
 from app.core.realtime import hub
-from app.models import NotificationKind, Task, TaskActivity, TaskPriority, TaskStatus, User, UserRole
+from app.models import NotificationKind, Project, Task, TaskActivity, TaskPriority, TaskStatus, User, UserRole
 from app.models.base import utcnow
 from app.schemas.task import (
     BoardColumn,
@@ -107,6 +107,7 @@ class TaskService(BaseService):
     def create(self, project_id: int, data: TaskCreate, actor: User) -> Task:
         """Create a task inside a project and (optionally) assign it to an employee."""
         project = ProjectService(self.db).get(project_id)
+        ProjectService.ensure_not_archived(project)  # no new tasks in an archived project
         assignee = self._resolve_assignee(data.assignee_id)
 
         task = Task(
@@ -142,6 +143,7 @@ class TaskService(BaseService):
         their own tasks; anything else is refused with 403.
         """
         task = self.get(task_id, actor)
+        ProjectService.ensure_not_archived(task.project)
         previous_assignee_id = task.assignee_id  # they must hear about it if the task moves away
         changes = data.model_dump(exclude_unset=True)
 
@@ -179,6 +181,7 @@ class TaskService(BaseService):
     def delete(self, task_id: int, actor: User) -> None:
         """Delete a task (and its history). Admin only: checked by the route."""
         task = self.get(task_id, actor)
+        ProjectService.ensure_not_archived(task.project)
         assignee_id = task.assignee_id
         record_event(self.db, actor, "task.deleted", f'{actor.full_name} deleted task "{task.title}"')
         self.db.delete(task)
@@ -227,6 +230,7 @@ class TaskService(BaseService):
         The card lands right above `before_task_id`, or at the bottom if that is null.
         """
         task = self.get(task_id, actor)
+        ProjectService.ensure_not_archived(task.project)
         column = self._column(task.project_id, data.status, without=task.id)
 
         insert_at = len(column)
@@ -334,6 +338,9 @@ class TaskService(BaseService):
         """Add a WHERE clause for every filter the user set."""
         if filters.project_id is not None:
             query = query.where(Task.project_id == filters.project_id)
+        else:
+            # Without a project chosen, tasks of archived projects stay out of lists and boards.
+            query = query.where(Task.project_id.in_(select(Project.id).where(Project.archived_at.is_(None))))
         if filters.status is not None:
             query = query.where(Task.status == filters.status)
         if filters.priority is not None:
