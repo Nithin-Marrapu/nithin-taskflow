@@ -40,5 +40,6 @@ class ProjectOut(ApiModel):
     task_count: int = 0
     completed_count: int = 0
     in_progress_count: int = 0
+    review_count: int = 0
     todo_count: int = 0
     progress_percent: int = 0  # completed tasks as a share of all tasks, 0-100

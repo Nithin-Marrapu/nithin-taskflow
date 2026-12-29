@@ -35,10 +35,11 @@ class ProjectStatus(enum.StrEnum):
 
 
 class TaskStatus(enum.StrEnum):
-    """The three stages a task moves through."""
+    """The four stages a task moves through (the Kanban board's columns, left to right)."""
 
     TODO = "todo"
     IN_PROGRESS = "in_progress"
+    REVIEW = "review"  # work is done and waiting for someone to check it
     COMPLETED = "completed"
 
 

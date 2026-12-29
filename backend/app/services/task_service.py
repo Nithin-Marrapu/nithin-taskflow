@@ -35,6 +35,7 @@ PRIORITY_RANK = case(
 STATUS_LABELS = {
     TaskStatus.TODO: "To Do",
     TaskStatus.IN_PROGRESS: "In Progress",
+    TaskStatus.REVIEW: "Review",
     TaskStatus.COMPLETED: "Completed",
 }
 

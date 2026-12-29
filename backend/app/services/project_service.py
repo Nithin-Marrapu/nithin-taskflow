@@ -141,6 +141,7 @@ class ProjectService(BaseService):
             out.task_count = total
             out.completed_count = completed
             out.in_progress_count = by_status.get(TaskStatus.IN_PROGRESS, 0)
+            out.review_count = by_status.get(TaskStatus.REVIEW, 0)
             out.todo_count = by_status.get(TaskStatus.TODO, 0)
             out.progress_percent = round(completed * 100 / total) if total else 0
             results.append(out)

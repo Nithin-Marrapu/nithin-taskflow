@@ -11,6 +11,7 @@ class EmployeeWorkload(ApiModel):
     total: int
     todo: int
     in_progress: int
+    review: int = 0
     completed: int
 
 
@@ -21,8 +22,9 @@ class DashboardOut(ApiModel):
     total_tasks: int
     todo_tasks: int
     in_progress_tasks: int
+    review_tasks: int = 0
     completed_tasks: int
-    pending_tasks: int  # not completed yet = todo + in progress
+    pending_tasks: int  # not completed yet = todo + in progress + review
     overdue_tasks: int
     completion_rate: int  # completed as a share of all tasks, 0-100
     tasks_by_employee: list[EmployeeWorkload]
