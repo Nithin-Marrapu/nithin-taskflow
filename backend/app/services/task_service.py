@@ -297,22 +297,34 @@ class TaskService(BaseService):
         task.status = new_status
         task.completed_at = utcnow() if new_status == TaskStatus.COMPLETED else None
         self._log(task, actor, "status_changed", f"{actor.full_name} moved it from {old_label} to {new_label}")
+        message = f'{actor.full_name} moved "{task.title}" to {new_label}'
         if not actor.is_admin:
             # Admins want to know when employees make progress.
-            self.notifier.notify_admins(
-                NotificationKind.STATUS_CHANGED, f'{actor.full_name} moved "{task.title}" to {new_label}', task.id
-            )
+            self.notifier.notify_admins(NotificationKind.STATUS_CHANGED, message, task.id)
+        if task.assignee_id and task.assignee_id != actor.id:
+            # Someone else moved my task: I should know.
+            self.notifier.notify(task.assignee_id, NotificationKind.STATUS_CHANGED, message, task.id)
 
     def _change_assignee(self, task: Task, assignee_id: int | None, actor: User) -> None:
         """Re-assign (or un-assign) a task and record it in the history."""
         if assignee_id == task.assignee_id:
             return
         assignee = self._resolve_assignee(assignee_id)
+        previous_id = task.assignee_id
         task.assignee_id = assignee.id if assignee else None
         message = f"Assigned to {assignee.full_name}" if assignee else "Unassigned"
         self._log(task, actor, "assigned", f"{message} by {actor.full_name}")
         if assignee:
             self._notify_assigned(task, assignee, actor)
+        if previous_id and previous_id != actor.id:
+            # The person who had it hears that it moved on, so they stop working on it.
+            to_whom = f"to {assignee.full_name}" if assignee else "back to unassigned"
+            self.notifier.notify(
+                previous_id,
+                NotificationKind.UNASSIGNED,
+                f'{actor.full_name} moved "{task.title}" {to_whom}',
+                task.id,
+            )
 
     def _notify_assigned(self, task: Task, assignee: User, actor: User) -> None:
         """Tell an employee a task was assigned to them (not if they assigned it themselves)."""

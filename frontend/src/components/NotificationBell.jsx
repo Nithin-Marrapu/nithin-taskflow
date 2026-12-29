@@ -20,6 +20,7 @@ import TaskDetailModal from "./TaskDetailModal.jsx";
 // One small icon per kind of notification.
 const ICONS = {
   assigned: "📌",
+  unassigned: "↪️",
   status_changed: "🔄",
   comment: "💬",
   mention: "@",
