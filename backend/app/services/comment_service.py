@@ -20,6 +20,7 @@ from app.models import NotificationKind, Task, TaskActivity, TaskComment, User
 from app.services.audit_service import record_event
 from app.services.base import BaseService
 from app.services.notification_service import NotificationService, active_admin_ids
+from app.services.project_service import ProjectService
 from app.services.task_service import TaskService
 
 # "@ravi", "@Priya." → "ravi", "priya". Letters, digits, dots, underscores and dashes.
@@ -43,6 +44,7 @@ class CommentService(BaseService):
     def add(self, task_id: int, body: str, author: User) -> TaskComment:
         """Add a comment, log it in the task history and notify the right people."""
         task = TaskService(self.db).get(task_id, author)
+        ProjectService.ensure_not_archived(task.project)  # archived projects are read-only
         comment = TaskComment(task_id=task.id, author_id=author.id, body=body)
         self.db.add(comment)
         self.db.add(

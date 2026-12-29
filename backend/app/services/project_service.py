@@ -1,14 +1,29 @@
-"""Business logic for projects: create, list with progress, update and delete."""
+"""
+Business logic for projects: create, list with progress, update, archive/restore and delete.
+
+Archive rules (what "archived" means):
+    - The project and ALL its tasks, comments, history and attachments are kept.
+    - It disappears from the active project list, the board, the All Tasks list and the
+      dashboard, and shows up in the separate archived list instead.
+    - It is read-only: no new tasks, and existing tasks can't be edited, moved, deleted or
+      commented on. Viewing and downloading still work.
+    - Restoring puts everything back exactly as it was.
+    - Only admins can archive or restore. The Nutanix Ops project (alert tasks) can't be archived.
+"""
 
 from collections import defaultdict
 
 from sqlalchemy import func, select
 
-from app.core.exceptions import ConflictError
+from app.core.exceptions import BusinessRuleError, ConflictError
 from app.models import Project, ProjectStatus, Task, TaskStatus, User
+from app.models.base import utcnow
 from app.schemas.project import ProjectCreate, ProjectOut, ProjectUpdate
 from app.services.audit_service import record_event
 from app.services.base import BaseService
+
+# The project that Nutanix alert tasks are created in (see infra_service.PROJECT_NAME).
+SYSTEM_PROJECT = "Nutanix Ops"
 
 
 class ProjectService(BaseService):
@@ -25,15 +40,26 @@ class ProjectService(BaseService):
         return self._with_stats([project], viewer)[0]
 
     def list_projects(
-        self, viewer: User, search: str | None = None, status: ProjectStatus | None = None
+        self,
+        viewer: User,
+        search: str | None = None,
+        status: ProjectStatus | None = None,
+        archived: bool = False,
     ) -> list[ProjectOut]:
         """
         List projects with their progress.
 
         - Admins see every project.
         - Employees see only projects where they have at least one task.
+        - `archived=False` (default) gives active projects; `archived=True` gives the archive,
+          most recently archived first.
         """
-        query = select(Project).order_by(Project.created_at.desc(), Project.id.desc())
+        if archived:
+            query = select(Project).where(Project.archived_at.is_not(None))
+            query = query.order_by(Project.archived_at.desc(), Project.id.desc())
+        else:
+            query = select(Project).where(Project.archived_at.is_(None))
+            query = query.order_by(Project.created_at.desc(), Project.id.desc())
         if not viewer.is_admin:
             query = query.where(Project.id.in_(select(Task.project_id).where(Task.assignee_id == viewer.id)))
         if search:
@@ -71,8 +97,9 @@ class ProjectService(BaseService):
         return project
 
     def update(self, project_id: int, data: ProjectUpdate, actor: User | None = None) -> Project:
-        """Change a project. Only the fields that were sent are changed."""
+        """Change a project. Only the fields that were sent are changed (not while archived)."""
         project = self.get(project_id)
+        self.ensure_not_archived(project)
         changes = data.model_dump(exclude_unset=True)
         if changes.get("name"):
             self._ensure_name_free(changes["name"], ignore_project_id=project.id)
@@ -95,6 +122,43 @@ class ProjectService(BaseService):
         self.db.commit()
         self.db.refresh(project)
         return project
+
+    def archive(self, project_id: int, actor: User) -> Project:
+        """Put a project in the archive, remembering who did it and when."""
+        project = self.get(project_id)
+        if project.is_archived:
+            raise ConflictError(f'"{project.name}" is already archived')
+        if project.name == SYSTEM_PROJECT:
+            raise BusinessRuleError(f'"{SYSTEM_PROJECT}" receives Nutanix alerts and can\'t be archived')
+        project.archived_at = utcnow()
+        project.archived_by_id = actor.id
+        open_tasks = self.db.scalar(
+            select(func.count(Task.id)).where(Task.project_id == project.id, Task.status != TaskStatus.COMPLETED)
+        )
+        summary = f'{actor.full_name} archived project "{project.name}" ({open_tasks} open tasks kept read-only)'
+        record_event(self.db, actor, "project.archived", summary, "project", project.id)
+        self.db.commit()
+        self.db.refresh(project)
+        return project
+
+    def restore(self, project_id: int, actor: User) -> Project:
+        """Take a project out of the archive: it is active and editable again."""
+        project = self.get(project_id)
+        if not project.is_archived:
+            raise ConflictError(f'"{project.name}" is not archived')
+        project.archived_at = None
+        project.archived_by_id = None
+        summary = f'{actor.full_name} restored project "{project.name}" from the archive'
+        record_event(self.db, actor, "project.restored", summary, "project", project.id)
+        self.db.commit()
+        self.db.refresh(project)
+        return project
+
+    @staticmethod
+    def ensure_not_archived(project: Project) -> None:
+        """Refuse a change to an archived project (409), with a message that says how to fix it."""
+        if project.is_archived:
+            raise ConflictError(f'"{project.name}" is archived and read-only. Restore it to make changes.')
 
     def delete(self, project_id: int, actor: User | None = None) -> None:
         """Delete a project. Its tasks (and their history) are deleted with it."""

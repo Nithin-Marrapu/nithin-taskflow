@@ -26,6 +26,9 @@ class DashboardService(BaseService):
         if project_id is not None:
             self._ensure_project_visible(project_id, viewer)
             scope.append(Task.project_id == project_id)
+        else:
+            # The dashboard is about current work: archived projects are left out.
+            scope.append(Task.project_id.in_(select(Project.id).where(Project.archived_at.is_(None))))
 
         # 1. Tasks per status, e.g. {todo: 4, in_progress: 2, completed: 7}
         status_counts = dict(
@@ -51,7 +54,7 @@ class DashboardService(BaseService):
         if project_id is not None:
             total_projects = 1  # filtered to one project
         elif viewer.is_admin:
-            total_projects = self.db.scalar(select(func.count(Project.id))) or 0
+            total_projects = self.db.scalar(select(func.count(Project.id)).where(Project.archived_at.is_(None))) or 0
         else:
             total_projects = self.db.scalar(select(func.count(func.distinct(Task.project_id))).where(*scope)) or 0
 
@@ -84,6 +87,8 @@ class DashboardService(BaseService):
         query = select(Task.assignee_id, Task.status, func.count(Task.id)).group_by(Task.assignee_id, Task.status)
         if project_id is not None:
             query = query.where(Task.project_id == project_id)
+        else:
+            query = query.where(Task.project_id.in_(select(Project.id).where(Project.archived_at.is_(None))))
         rows = self.db.execute(query).all()
 
         # counts[user_id][status] = number of tasks

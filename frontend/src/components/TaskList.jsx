@@ -37,7 +37,8 @@ const EMPTY_FILTERS = {
 };
 
 // Table of tasks with its own filters, paging and dialogs.
-export default function TaskList({ projectId = null, showProjectColumn = false, onChanged }) {
+// readOnly: the project is archived, so show tasks but hide every control that changes them.
+export default function TaskList({ projectId = null, showProjectColumn = false, onChanged, readOnly = false }) {
   const { isAdmin } = useAuth();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [page, setPage] = useState(0);
@@ -152,13 +153,13 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
           <button className="btn btn-small no-print" onClick={exportCsv} disabled={exporting} title="Download as CSV (opens in Excel)">
             {exporting ? "Exporting…" : "⬇ Export CSV"}
           </button>
-          {isAdmin && (
+          {isAdmin && !readOnly && (
             <button className="btn btn-primary" onClick={() => { setDraft(null); setEditing("new"); }}>+ New task</button>
           )}
         </div>
       </div>
 
-      {isAdmin && <AiQuickAdd projectId={projectId} onDraft={openDraft} />}
+      {isAdmin && !readOnly && <AiQuickAdd projectId={projectId} onDraft={openDraft} />}
 
       {/* ---------------- Search, filters and sorting ---------------- */}
       <div className="toolbar">
@@ -245,7 +246,7 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
                   <td><PriorityBadge priority={task.priority} /></td>
                   <td>
                     {/* Admins and the assigned employee can both change status right here. */}
-                    <select className={`status-select status-${task.status}`} value={task.status}
+                    <select className={`status-select status-${task.status}`} value={task.status} disabled={readOnly}
                       onChange={(e) => changeStatus(task, e.target.value, e.target)} aria-label="Change status">
                       {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
@@ -254,7 +255,7 @@ export default function TaskList({ projectId = null, showProjectColumn = false, 
                     {formatDate(task.due_date)}{task.is_overdue && " · overdue"}
                   </td>
                   <td className="row-actions">
-                    {isAdmin && (
+                    {isAdmin && !readOnly && (
                       <>
                         <button className="btn btn-small" onClick={() => setEditing(task)}>Edit</button>
                         <button className="btn btn-small btn-danger-ghost" onClick={() => deleteTask(task)}>Delete</button>
