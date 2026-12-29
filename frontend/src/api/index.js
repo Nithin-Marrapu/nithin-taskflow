@@ -29,6 +29,10 @@ export const projectsApi = {
   create: (data) => request("/api/projects", { method: "POST", body: data }),
   update: (id, data) => request(`/api/projects/${id}`, { method: "PATCH", body: data }),
   remove: (id) => request(`/api/projects/${id}`, { method: "DELETE" }),
+  /** Archive: kept with its tasks, hidden from active lists, read-only. Admins only. */
+  archive: (id) => request(`/api/projects/${id}/archive`, { method: "POST" }),
+  /** Bring an archived project back to the active list. Admins only. */
+  restore: (id) => request(`/api/projects/${id}/restore`, { method: "POST" }),
   burndown: (id, days = 30) => request(`/api/projects/${id}/burndown${toQuery({ days })}`),
 };
 
