@@ -11,6 +11,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { notificationsApi, tasksApi } from "../api/index.js";
 import { useLiveEvent } from "../live/LiveUpdates.jsx";
+import { useNavigate } from "react-router-dom";
+
+import { useAuth } from "../context/AuthContext.jsx";
 import { timeAgo } from "../utils/format.js";
 import TaskDetailModal from "./TaskDetailModal.jsx";
 
@@ -22,6 +25,10 @@ const ICONS = {
   mention: "@",
   due_soon: "⏰",
   overdue: "⚠️",
+  issue_created: "🐞",
+  issue_assigned: "🐞",
+  issue_status: "🔄",
+  issue_comment: "💬",
 };
 
 export default function NotificationBell() {
@@ -31,6 +38,8 @@ export default function NotificationBell() {
   const [ringing, setRinging] = useState(false); // true for a moment while the bell shakes
   const boxRef = useRef(null);
   const lastUnread = useRef(null); // previous unread count, to spot new ones
+  const navigate = useNavigate();
+  const { panelPath } = useAuth();
 
   // Ask the server for the latest notifications (it also adds due-date reminders).
   const load = useCallback(() => {
@@ -66,7 +75,9 @@ export default function NotificationBell() {
       await notificationsApi.markRead(notification.id).catch(() => {});
       load();
     }
-    if (notification.task_id) {
+    if (notification.issue_id) {
+      navigate(`${panelPath}/issues?issue=${notification.issue_id}`); // the Issues page opens it
+    } else if (notification.task_id) {
       tasksApi.get(notification.task_id).then(setViewing).catch(() => {}); // task deleted or re-assigned: skip
     }
   };

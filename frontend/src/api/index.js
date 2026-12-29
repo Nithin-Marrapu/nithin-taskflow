@@ -131,3 +131,19 @@ export const attachmentsApi = {
   /** A temporary blob: URL to show an image or PDF in the page. */
   previewUrl: (attachment) => fetchFileUrl(`${attachment.download_url}?inline=true`),
 };
+
+/** Issue tracking. */
+export const issuesApi = {
+  /** Issues across projects (or one, with project_id): { items, total, counts }. */
+  list: (filters = {}) => request(`/api/issues${toQuery(filters)}`),
+  forProject: (projectId, filters = {}) => request(`/api/projects/${projectId}/issues${toQuery(filters)}`),
+  create: (projectId, data) => request(`/api/projects/${projectId}/issues`, { method: "POST", body: data }),
+  get: (id) => request(`/api/issues/${id}`),
+  update: (id, data) => request(`/api/issues/${id}`, { method: "PATCH", body: data }),
+  /** Move along the lifecycle; `note` is added as a comment. */
+  setStatus: (id, status, note) => request(`/api/issues/${id}/status`, { method: "POST", body: { status, note } }),
+  comments: (id) => request(`/api/issues/${id}/comments`),
+  addComment: (id, body) => request(`/api/issues/${id}/comments`, { method: "POST", body: { body } }),
+  history: (id) => request(`/api/issues/${id}/history`),
+  remove: (id) => request(`/api/issues/${id}`, { method: "DELETE" }),
+};

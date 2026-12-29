@@ -61,3 +61,24 @@ export function timeAgo(value) {
   const days = Math.floor(seconds / 86400);
   return days === 1 ? "yesterday" : `${days} days ago`;
 }
+
+// ----- Issues -----
+export const ISSUE_STATUS_OPTIONS = [
+  { value: "open", label: "Open" },
+  { value: "in_progress", label: "In progress" },
+  { value: "resolved", label: "Resolved" },
+  { value: "closed", label: "Closed" },
+];
+
+export const SEVERITY_OPTIONS = [
+  { value: "critical", label: "Critical" },
+  { value: "high", label: "High" },
+  { value: "medium", label: "Medium" },
+  { value: "low", label: "Low" },
+];
+
+/** The button text for moving an issue to a status, given where it is now. */
+export function issueActionLabel(from, to) {
+  if (to === "open") return from === "in_progress" ? "Back to open" : "Reopen";
+  return { in_progress: "Start work", resolved: "Mark resolved", closed: "Close" }[to];
+}

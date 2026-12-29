@@ -16,6 +16,7 @@ import Layout from "./components/Layout.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 import ActivityPage from "./pages/ActivityPage.jsx";
 import BoardPage from "./pages/BoardPage.jsx";
+import IssuesPage from "./pages/IssuesPage.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import EmployeesPage from "./pages/EmployeesPage.jsx";
@@ -73,6 +74,7 @@ export default function App() {
         <Route path="projects/:projectId" element={<ProjectDetailPage />} />
         <Route path="tasks" element={<TasksPage />} />
         <Route path="board" element={<BoardPage />} />
+        <Route path="issues" element={<IssuesPage />} />
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="employees" element={<EmployeesPage />} />
         <Route path="nutanix" element={<NutanixOpsPage />} />
@@ -85,6 +87,7 @@ export default function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="board" element={<BoardPage />} />
+        <Route path="issues" element={<IssuesPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectDetailPage />} />
         <Route path="tasks" element={<TasksPage />} />
