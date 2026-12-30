@@ -1,11 +1,11 @@
-/* =========================================================================
+﻿/* =========================================================================
    Kairo styles
-   One file, organised top-down: theme → layout → components → pages.
+   One file, organised top-down: theme â†’ layout â†’ components â†’ pages.
    ========================================================================= */
 
 /* ---------- Theme: change colours in one place ----------
    Default look, inspired by Mobbin: white page, near-black text and buttons,
-   soft greys, big rounded corners, and ONE warm accent (red → orange) used
+   soft greys, big rounded corners, and ONE warm accent (red â†’ orange) used
    only for small highlights (logo, assistant button). */
 :root {
   --bg: #fafafa;              /* page behind the cards */
@@ -176,7 +176,7 @@ input, select, textarea, button { font: inherit; color: inherit; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .toolbar .search { flex: 1; min-width: 220px; }
 .toolbar { align-items: center; }
-/* "Due from [date] to [date]" — label text and its date box on one line */
+/* "Due from [date] to [date]" â€” label text and its date box on one line */
 .date-filter { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 /* "Overdue only" checkbox: a plain checkbox, not a boxed input */
 .check-filter { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
@@ -313,8 +313,8 @@ html:not([data-season="festive"]) .theme-employee .nav-link.active .nav-icon { c
 .denied-icon { font-size: 40px; }
 
 /* =========================================================================
-   🕑 Activity (audit log), ✨ assignee suggestions, ☀️ morning brief,
-   🖥️ cluster health card
+   ðŸ•‘ Activity (audit log), âœ¨ assignee suggestions, â˜€ï¸ morning brief,
+   ðŸ–¥ï¸ cluster health card
    ========================================================================= */
 /* Filter chips with counts */
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
@@ -356,7 +356,7 @@ html:not([data-season="festive"]) .theme-employee .nav-link.active .nav-icon { c
 .brief-section h3 { font-size: 14px; margin: 0 0 6px; }
 .brief-section ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .brief-section li { font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
-.brief-section li::before { content: "•"; color: var(--muted); flex-shrink: 0; }
+.brief-section li::before { content: "â€¢"; color: var(--muted); flex-shrink: 0; }
 .brief-section li .link-btn { font-weight: 400; }
 
 /* Cluster health */
@@ -379,8 +379,8 @@ html:not([data-season="festive"]) .theme-employee .nav-link.active .nav-icon { c
 @media (max-width: 720px) { .cluster-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* =========================================================================
-   🎄 Festive (Christmas) theme — OPTIONAL
-   Only applies while the 🎄 button in the top bar is on, which sets
+   ðŸŽ„ Festive (Christmas) theme â€” OPTIONAL
+   Only applies while the ðŸŽ„ button in the top bar is on, which sets
    <html data-season="festive">. Every rule below starts with that selector,
    so with the switch off none of this exists. Delete the block to drop it.
    ========================================================================= */
@@ -417,7 +417,7 @@ html[data-season="festive"] .role-pill-employee { background: #e3f4e8; color: #1
 
 /* Gold brand mark with a small star on top */
 html[data-season="festive"] .brand-mark { background: #d4a017; color: #3b2a00; position: relative; }
-html[data-season="festive"] .brand-mark::after { content: "★"; position: absolute; top: -9px; right: -6px; font-size: 11px; color: #f5c542; }
+html[data-season="festive"] .brand-mark::after { content: "â˜…"; position: absolute; top: -9px; right: -6px; font-size: 11px; color: #f5c542; }
 
 /* Gold underline on the active menu item */
 html[data-season="festive"] .nav-link.active { box-shadow: inset 3px 0 0 #f5c542; }
@@ -588,6 +588,9 @@ html[data-theme="dark"] .issue-closed, html[data-theme="dark"] .severity-low { b
 .live-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #a3a8b8; }
 .live-dot.on { color: var(--green); }
 .live-dot.on::before { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+/* Offline: red, so a stopped backend is obvious */
+.live-dot:not(.on) { color: var(--red); }
+.live-dot:not(.on)::before { background: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
 
 .bell { position: relative; }
 .bell-count {
@@ -692,20 +695,20 @@ html[data-theme="dark"] .issue-closed, html[data-theme="dark"] .severity-low { b
 @media (max-width: 860px) { .calendar-day { min-height: 70px; } .calendar-task { font-size: 10px; } }
 
 /* =========================================================================
-   ✨ Motion & effects
-   Everything animated lives here. The ✨ button sets <html data-fx="on|off">;
+   âœ¨ Motion & effects
+   Everything animated lives here. The âœ¨ button sets <html data-fx="on|off">;
    the last rule in this block switches all of it off when data-fx="off",
    and for anyone whose computer asks for reduced motion.
    ========================================================================= */
 
-/* ---- Particle layer (sparkles, confetti) — clicks pass straight through ---- */
+/* ---- Particle layer (sparkles, confetti) â€” clicks pass straight through ---- */
 #fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
 .fx { position: fixed; pointer-events: none; will-change: transform, opacity; }
 .fx-ring { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--primary); box-shadow: 0 0 12px var(--primary); }
-/* Streaks: long thin bars, blurred → reads as motion blur */
+/* Streaks: long thin bars, blurred â†’ reads as motion blur */
 .fx-streak { width: 16px; height: 3px; border-radius: 3px; filter: blur(0.8px); box-shadow: 0 0 6px currentColor; }
 .fx-star { font-size: 14px; line-height: 1; text-shadow: 0 0 8px currentColor; }
-.fx-star::before { content: "✦"; }
+.fx-star::before { content: "âœ¦"; }
 .fx-gold { color: #f5c542; font-size: 16px; }
 .fx-confetti { width: 8px; height: 12px; border-radius: 2px; }
 .fx-banner {
@@ -855,7 +858,7 @@ html:not([data-theme="dark"]) .snow-layer {
     radial-gradient(2px 2px at 90px 260px, #c8d3e6, transparent);
 }
 
-/* ---- OFF switch: ✨ off, or the computer asks for reduced motion ---- */
+/* ---- OFF switch: âœ¨ off, or the computer asks for reduced motion ---- */
 html[data-fx="off"] *, html[data-fx="off"] *::before, html[data-fx="off"] *::after {
   animation: none !important; transition: none !important;
 }
@@ -868,7 +871,7 @@ html[data-fx="off"] .board-card:hover, html[data-fx="off"] .podium-card:hover { 
 }
 
 /* =========================================================================
-   🤖 Kairo Assistant (chat panel, bottom-right)
+   ðŸ¤– Kairo Assistant (chat panel, bottom-right)
    ========================================================================= */
 .assistant-fab {
   position: fixed; right: 24px; bottom: 24px; z-index: 60; border: none; cursor: pointer;
@@ -935,7 +938,7 @@ html[data-season="festive"] .assistant-fab { background: linear-gradient(135deg,
 @media print { .assistant-fab, .assistant-panel { display: none !important; } }
 
 /* =========================================================================
-   🖥️ Nutanix integration (Nutanix Ops page, runbooks)
+   ðŸ–¥ï¸ Nutanix integration (Nutanix Ops page, runbooks)
    ========================================================================= */
 .mode-pill { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .mode-pill.demo { background: var(--amber-soft); color: var(--amber); }
@@ -953,7 +956,7 @@ html[data-season="festive"] .assistant-fab { background: linear-gradient(135deg,
 .runbook-result.bad { background: var(--amber-soft); color: var(--amber); }
 
 /* =========================================================================
-   🌙 Dark mode
+   ðŸŒ™ Dark mode
    The switch in the top bar sets <html data-theme="dark">. These rules swap
    the colour variables (and the few hard-coded light colours), so every page
    follows without any component knowing about it. Kept last so it wins.
@@ -1003,7 +1006,7 @@ html[data-theme="dark"] .login-card { background: var(--surface); }
 html[data-theme="dark"] .avatar { background: var(--grey-soft); color: var(--text); }
 
 /* =========================================================================
-   🖨 Print / Save as PDF
+   ðŸ–¨ Print / Save as PDF
    "Print / PDF" buttons call window.print(). Here we hide the app frame and
    buttons so the printout is just the page's content, on white paper.
    ========================================================================= */
