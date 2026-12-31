@@ -54,6 +54,7 @@ More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md
 | **C. Project archive 🗄** | Admins archive a project (who and when are recorded) and restore it any time. Archived projects leave the active list, board, All Tasks and dashboard, show in an **Archived** tab, and become read-only: tasks, files and issues are kept but can't be changed |
 | **D. Attachments 📎** | Upload PNG, JPG, GIF, WebP or PDF files (up to 10 MB) to a project or a task, preview images and PDFs, download, delete. The type is checked from the file's bytes, files are stored under random names, and the same permissions as the project/task apply |
 | **E. Issue tracking 🐞** | Project members raise issues (optionally about a task) with a severity. Lifecycle **Open → In progress → Resolved → Closed**, with reopen; impossible moves are refused. Assignment, discussion, full history, an Issues page and an Issues section on every project |
+| **Project members 👥** | Admins add people to a project from its **Members** card (and remove them). Added people get a notification, see the project in their list, and can open its files, add files, and see and raise its issues, even before they have a task. Employees with a task in a project are members automatically. Members still see only their own tasks |
 
 How it was built: each module on its own feature branch, merged into `develop` through a pull request. See [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
 
@@ -90,7 +91,7 @@ How it was built: each module on its own feature branch, merged into `develop` t
 | **Docker** | One command starts database, API and web app |
 | **GitHub Actions CI** | Lint, tests on SQLite, PostgreSQL and MySQL with coverage, frontend build and Docker build on every push |
 | **Auto-deploy to a VM from Git** | Optional `git push` → VM rebuilds and restarts the app ([guide](docs/DEPLOYMENT.md)) |
-| **224 automated test runs** | Main flows, edge cases, permission rules, live updates, the AI parser and assistant, Prism sync, cluster health, Teams, the audit log, and the five product modules (board order, archive rules, file checks, issue lifecycle, notification privacy) |
+| **Automated tests** | Main flows, edge cases, permission rules, live updates, the AI parser and assistant, Prism sync, cluster health, Teams, the audit log, and the five product modules (board order, archive rules, file checks, issue lifecycle, notification privacy) |
 
 ---
 
@@ -492,7 +493,10 @@ The OpenAPI file is saved at [docs/openapi.json](docs/openapi.json) and can be i
 | GET | `/api/projects?archived=true` | logged in | The archived-projects list |
 | POST | `/api/projects/{id}/archive` · `/restore` | admin | Archive / restore a project |
 | GET / POST | `/api/tasks/{id}/attachments` | logged in | Files on a task / upload one (multipart field `file`) |
-| GET / POST | `/api/projects/{id}/attachments` | all / admin | Files on a project / upload one |
+| GET / POST | `/api/projects/{id}/attachments` | admin or member | Files on a project / upload one |
+| GET | `/api/projects/{id}/members` | admin or member | Everyone who can see the project (`via_task` = member through a task) |
+| POST | `/api/projects/{id}/members` | admin | `{"user_id": 5}` adds an employee; they're notified |
+| DELETE | `/api/projects/{id}/members/{user_id}` | admin | Remove someone who was added |
 | GET | `/api/attachments/{id}/download?inline=true` | logged in | The file (inline = preview images and PDFs) |
 | DELETE | `/api/attachments/{id}` | uploader or admin | Delete a file |
 | GET | `/api/issues?status=&severity=&assignee_id=&search=&open_only=` | logged in | Issues you can see, with per-status counts |

@@ -26,6 +26,7 @@ const ICONS = {
   mention: "@",
   due_soon: "⏰",
   overdue: "⚠️",
+  project_added: "👥",
   issue_created: "🐞",
   issue_assigned: "🐞",
   issue_status: "🔄",

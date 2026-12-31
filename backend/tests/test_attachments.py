@@ -143,9 +143,10 @@ def test_employee_cannot_see_or_upload_on_other_tasks(
     assert upload(client, employee_headers, task_url(task), "x.png", PNG).status_code == 404
 
 
-def test_only_admins_upload_to_projects(client, employee_headers, project):
+def test_non_members_cannot_upload_to_projects(client, employee_headers, project):
+    # Employees who aren't in the project can't see it, so it looks missing (members can upload).
     response = upload(client, employee_headers, f"/api/projects/{project['id']}/attachments", "a.png", PNG)
-    assert response.status_code == 403
+    assert response.status_code == 404
 
 
 def test_download_needs_login(client, admin_headers, project, make_task):

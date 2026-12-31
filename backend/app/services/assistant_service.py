@@ -41,6 +41,7 @@ from app.schemas.task import SortOrder, TaskFilters, TaskOut, TaskSortField
 from app.services.ai_service import AiService
 from app.services.base import BaseService
 from app.services.dashboard_service import DashboardService
+from app.services.project_service import member_project_ids
 from app.services.task_service import STATUS_LABELS, TaskService
 
 logger = logging.getLogger("taskflow.assistant")
@@ -230,7 +231,7 @@ class AssistantTools:
         projects = list(self.db.scalars(select(Project).order_by(Project.name)))
         if self.viewer.is_admin:
             return projects
-        mine = set(self.db.scalars(select(Task.project_id).where(Task.assignee_id == self.viewer.id)))
+        mine = set(self.db.scalars(member_project_ids(self.viewer.id)))
         return [p for p in projects if p.id in mine]
 
     def _project_named(self, name: str) -> Project | None:
