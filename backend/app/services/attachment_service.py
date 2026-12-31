@@ -6,7 +6,7 @@ Rules:
       The type is checked from the file's first bytes ("magic numbers"), not only its name,
       so a renamed .exe can't pass as a .png. The name's extension must match the content.
     - Who can see files: anyone who can see the project or task (employees: their own tasks).
-    - Who can upload: admins anywhere; employees on tasks assigned to them.
+    - Who can upload: admins anywhere; employees on tasks assigned to them and on projects they belong to.
     - Who can delete: admins, or the person who uploaded the file.
     - Archived projects are read-only: no uploads or deletes, downloads still work.
     - Files are stored under a random name; deleting a task or project removes its files too.
@@ -77,8 +77,10 @@ class AttachmentService(BaseService):
         return self._load(attachment.id)
 
     def upload_to_project(self, project_id: int, file_name: str | None, data: bytes, actor: User) -> Attachment:
-        """Attach a file to a project (admins only: checked by the route)."""
+        """Attach a file to a project (admins and members of the project)."""
         project = ProjectService(self.db).get(project_id)
+        if not ProjectService(self.db).can_view(project.id, actor):
+            raise NotFoundError(f"Project {project_id} not found")
         ProjectService.ensure_not_archived(project)
         attachment = self._store(file_name, data, actor, project_id=project.id)
         summary = f'{actor.full_name} attached "{attachment.original_name}" to project "{project.name}"'

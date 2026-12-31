@@ -39,7 +39,7 @@ from app.schemas.issue import IssueCounts, IssueCreate, IssueOut, IssueStatusCha
 from app.services.audit_service import record_event
 from app.services.base import BaseService
 from app.services.notification_service import NotificationService, active_admin_ids
-from app.services.project_service import ProjectService
+from app.services.project_service import ProjectService, member_project_ids
 
 STATUS_LABELS = {
     IssueStatus.OPEN: "Open",
@@ -290,9 +290,12 @@ class IssueService(BaseService):
         )
 
     def _visible_to_employee(self, user: User):
-        """SQL condition: the issue is in a project where the user has a task, or they raised/own it."""
-        member_of = select(Task.project_id).where(Task.assignee_id == user.id)
-        return or_(Issue.project_id.in_(member_of), Issue.reporter_id == user.id, Issue.assignee_id == user.id)
+        """SQL condition: the issue is in a project the user belongs to, or they raised/own it."""
+        return or_(
+            Issue.project_id.in_(member_project_ids(user.id)),
+            Issue.reporter_id == user.id,
+            Issue.assignee_id == user.id,
+        )
 
     def _can_view(self, issue: Issue, user: User) -> bool:
         if user.is_admin or user.id in (issue.reporter_id, issue.assignee_id):
@@ -326,7 +329,7 @@ class IssueService(BaseService):
         if not user.is_active:
             raise BusinessRuleError(f"{user.full_name} is deactivated and can't be assigned issues")
         if not ProjectService(self.db).can_view(project_id, user):
-            raise BusinessRuleError(f"{user.full_name} isn't a member of this project (no tasks in it yet)")
+            raise BusinessRuleError(f"{user.full_name} isn't a member of this project. Add them under Members first.")
         return user
 
     def _assign(self, issue: Issue, user_id: int | None, actor: User) -> None:

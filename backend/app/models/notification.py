@@ -30,6 +30,7 @@ class NotificationKind(enum.StrEnum):
     MENTION = "mention"  # someone @mentioned you in a comment
     DUE_SOON = "due_soon"  # your task is due today or tomorrow
     OVERDUE = "overdue"  # your task's due date has passed
+    PROJECT_ADDED = "project_added"  # an admin added you to a project
     ISSUE_CREATED = "issue_created"  # an issue was raised in a project you're in
     ISSUE_ASSIGNED = "issue_assigned"  # an issue was assigned to you
     ISSUE_STATUS = "issue_status"  # an issue you raised or own changed status

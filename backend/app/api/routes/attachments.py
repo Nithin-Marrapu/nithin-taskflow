@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, Query, UploadFile, status
 from fastapi.responses import FileResponse
 
-from app.api.deps import AdminUser, CurrentUser, DbSession
+from app.api.deps import CurrentUser, DbSession
 from app.core.config import get_settings
 from app.core.exceptions import BusinessRuleError, NotFoundError
 from app.integrations.storage import get_storage
@@ -54,10 +54,10 @@ def list_project_attachments(project_id: int, db: DbSession, user: CurrentUser):
 
 
 @router.post("/projects/{project_id}/attachments", response_model=AttachmentOut, status_code=status.HTTP_201_CREATED)
-def upload_project_attachment(project_id: int, file: UploadedFile, db: DbSession, admin: AdminUser):
-    """Attach a file to a project (admins only)."""
+def upload_project_attachment(project_id: int, file: UploadedFile, db: DbSession, user: CurrentUser):
+    """Attach a file to a project (admins and project members)."""
     service = AttachmentService(db)
-    return service.to_out(service.upload_to_project(project_id, file.filename, read_upload(file), admin))
+    return service.to_out(service.upload_to_project(project_id, file.filename, read_upload(file), user))
 
 
 # ------------------------------ Download and delete -----------------------------

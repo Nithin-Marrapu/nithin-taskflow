@@ -33,6 +33,12 @@ export const projectsApi = {
   archive: (id) => request(`/api/projects/${id}/archive`, { method: "POST" }),
   /** Bring an archived project back to the active list. Admins only. */
   restore: (id) => request(`/api/projects/${id}/restore`, { method: "POST" }),
+  /** Everyone who can see the project: added members and people with tasks there. */
+  members: (id) => request(`/api/projects/${id}/members`),
+  /** Add an employee to a project (admins only). Returns the new member list. */
+  addMember: (id, userId) => request(`/api/projects/${id}/members`, { method: "POST", body: { user_id: userId } }),
+  /** Remove someone who was added (admins only). Returns the new member list. */
+  removeMember: (id, userId) => request(`/api/projects/${id}/members/${userId}`, { method: "DELETE" }),
   burndown: (id, days = 30) => request(`/api/projects/${id}/burndown${toQuery({ days })}`),
 };
 

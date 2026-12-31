@@ -10,7 +10,7 @@ from app.core.exceptions import NotFoundError
 from app.models import ProjectStatus
 from app.schemas.charts import BurndownOut
 from app.schemas.common import Page
-from app.schemas.project import ProjectCreate, ProjectOut, ProjectUpdate
+from app.schemas.project import MemberAdd, ProjectCreate, ProjectMemberOut, ProjectOut, ProjectUpdate
 from app.schemas.task import TaskCreate, TaskFilters, TaskOut
 from app.services import ChartService, ProjectService, TaskService
 
@@ -52,6 +52,24 @@ def update_project(project_id: int, data: ProjectUpdate, db: DbSession, admin: A
     service = ProjectService(db)
     service.update(project_id, data, actor=admin)
     return service.get_with_stats(project_id, viewer=admin)
+
+
+@router.get("/{project_id}/members", response_model=list[ProjectMemberOut])
+def list_members(project_id: int, db: DbSession, user: CurrentUser):
+    """People who can see the project: added members and employees with a task in it."""
+    return ProjectService(db).members(project_id, viewer=user)
+
+
+@router.post("/{project_id}/members", response_model=list[ProjectMemberOut], status_code=status.HTTP_201_CREATED)
+def add_member(project_id: int, data: MemberAdd, db: DbSession, admin: AdminUser):
+    """Add an employee to the project; they can then see its files and issues and add files."""
+    return ProjectService(db).add_member(project_id, data.user_id, actor=admin)
+
+
+@router.delete("/{project_id}/members/{user_id}", response_model=list[ProjectMemberOut])
+def remove_member(project_id: int, user_id: int, db: DbSession, admin: AdminUser):
+    """Remove someone who was added (people with tasks here stay members through their tasks)."""
+    return ProjectService(db).remove_member(project_id, user_id, actor=admin)
 
 
 @router.post("/{project_id}/archive", response_model=ProjectOut)

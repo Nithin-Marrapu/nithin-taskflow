@@ -27,6 +27,22 @@ class ProjectUpdate(ApiModel):
     deadline: date | None = None
 
 
+class MemberAdd(ApiModel):
+    """Add one person to a project."""
+
+    user_id: int
+
+
+class ProjectMemberOut(ApiModel):
+    """A person who can see the project, and why."""
+
+    user: UserBrief
+    job_title: str | None = None
+    added_at: datetime | None = None  # empty for people who are members through a task
+    added_by: UserBrief | None = None
+    via_task: bool = False  # True = member because they have a task here (can't be removed)
+
+
 class ProjectOut(ApiModel):
     """A project plus live task counts, so the list can show progress bars."""
 
@@ -40,6 +56,7 @@ class ProjectOut(ApiModel):
     is_archived: bool = False
     archived_at: datetime | None = None
     archived_by: UserBrief | None = None  # who put it in the archive
+    member_count: int = 0  # people who can see the project (added + with a task)
 
     task_count: int = 0
     completed_count: int = 0

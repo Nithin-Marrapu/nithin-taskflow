@@ -294,6 +294,16 @@ All paths below are under `/api`.
 | POST | `/projects/{id}/archive` | admin | 409 if already archived, 422 for Nutanix Ops |
 | POST | `/projects/{id}/restore` | admin | 409 if not archived |
 
+### Project members
+A member is an employee an admin added to the project, or one with a task in it. Members can open the
+project, see and add its files, and see and raise its issues. They still see only their own tasks.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/projects/{id}/members` | admin or member | `[{user, job_title, added_at, added_by, via_task}]`. `added_at` is empty for people who are members only through a task |
+| POST | `/projects/{id}/members` | admin | `{"user_id": 5}`. 404 unknown user, 409 already added or project archived, 422 for admins or deactivated people. Sends a `project_added` notification |
+| DELETE | `/projects/{id}/members/{user_id}` | admin | 404 if they weren't added (people with tasks stay members through their tasks), 409 if archived |
+
 ### Attachments
 Upload with multipart form data, one field named `file`:
 ```

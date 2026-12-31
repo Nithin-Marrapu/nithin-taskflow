@@ -16,6 +16,7 @@ import { confettiRain } from "../utils/effects.js";
 import { formatDate, formatDateTime } from "../utils/format.js";
 import AttachmentsPanel from "../components/AttachmentsPanel.jsx";
 import IssueList from "../components/IssueList.jsx";
+import ProjectMembers from "../components/ProjectMembers.jsx";
 
 /** "✨ AI summary" card: a written status update, generated when asked. */
 function AiSummaryCard({ projectId }) {
@@ -177,6 +178,7 @@ export default function ProjectDetailPage() {
         <div><div className="summary-value">{project.in_progress_count}</div><div className="muted small">In progress</div></div>
         <div><div className="summary-value">{project.review_count}</div><div className="muted small">In review</div></div>
         <div><div className="summary-value">{project.completed_count}</div><div className="muted small">Completed</div></div>
+        <div><div className="summary-value">{project.member_count}</div><div className="muted small">Members</div></div>
         <div><div className="summary-value">{formatDate(project.deadline)}</div><div className="muted small">Deadline</div></div>
         <div className="summary-progress">
           <div className="muted small">{project.progress_percent}% complete</div>
@@ -192,11 +194,14 @@ export default function ProjectDetailPage() {
         <AiSummaryCard projectId={project.id} />
       </div>
 
+      <ProjectMembers projectId={project.id} isAdmin={isAdmin} readOnly={project.is_archived} onChanged={loadProject} />
+
       <IssueList projectId={project.id} readOnly={project.is_archived} />
 
       <section className="card">
         <div className="card-header"><h2>Project files</h2></div>
-        <AttachmentsPanel owner={{ projectId: project.id }} canUpload={isAdmin} readOnly={project.is_archived} />
+        {/* Admins and project members can add files; everyone who sees the project can open them. */}
+        <AttachmentsPanel owner={{ projectId: project.id }} canUpload readOnly={project.is_archived} />
       </section>
 
       {/* When a task changes, reload the project so the counts above stay correct. */}
